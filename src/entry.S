@@ -66,6 +66,41 @@ partner_line:                   @ r1: planet; the game's table is at sp+0x144
   mov r0,r1
   add r1,sp,#0x144
   b.w first_partner
+.global find_movie, movie_length
+.thumb_func
+find_movie:                     @ r0: movie -> its place; the new ones follow after the game's 3240
+  uxth r1,r0
+  subw r1,r1,#3240
+  ldr r2,=movies
+  ldr r3,[r2,#4]
+  cmp r1,r3
+  bhs 1f
+  ldr r2,[r2]
+  ldr.w r0,[r2,r1,lsl #2]
+  bx lr
+1: push {r7,lr}
+  sub sp,#0x10
+  ldr r12,=0x10023A09
+  bx r12
+.thumb_func
+movie_length:                   @ r0: movie -> how many numbers it has
+  uxth r1,r0
+  subw r1,r1,#3240
+  ldr r2,=movies
+  ldr r3,[r2,#4]
+  cmp r1,r3
+  bhs 1f
+  ldr r2,[r2]
+  add.w r2,r2,r1,lsl #2
+  ldr r0,[r2,#4]
+  ldr r1,[r2]
+  subs r0,r0,r1
+  lsrs r0,r0,#1
+  bx lr
+1: push {r7,lr}
+  sub sp,#8
+  ldr r12,=0x10023A49
+  bx r12
 .global start_trip
 .thumb_func
 start_trip:                     @ into the middle of map_cursor, with its stack
@@ -81,3 +116,6 @@ start_trip:                     @ into the middle of map_cursor, with its stack
 data: .word 0,0,0               @ list of sceneries, items for the picker, pin
 records: .word 0
 names: .word 0
+movies: .word 0,0              @ list of places, how many
+.global spots
+spots: .word 0                  @ 24 numbers for each of the nine places

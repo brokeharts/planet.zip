@@ -94,7 +94,7 @@ const expect = (rom, at, hex) => { if (Buffer.from(rom.slice(fl(at), fl(at) + he
 // The added program (src/entry.S, src/book.c): set planet 0, after load 12, map buttons 36, scenery 40, map update 44, draw 48, end 52, items 56, texts 96.
 const RAM = 0x203, PLACE = 0xF04;
 // Reads of the current planet that pick a picture or list: these follow the place byte instead.
-const PLACE_READS = [0x10016BF4, 0x100193CE, 0x1001AF40, 0x1001B5A0, 0x1003FB72, 0x10040DB4, 0x10040FCA, 0x10041098, 0x10043730, 0x10043962,
+const PLACE_READS = [0x10016BF4, 0x100192E6, 0x100193CE, 0x1001AF40, 0x1001B5A0, 0x1003FB72, 0x10040DB4, 0x10040FCA, 0x10041098, 0x10043730, 0x10043962,
   0x10043D1E, 0x100439FA, 0x10043C72, 0x1004E086, 0x10056C6E, 0x10056EB2, 0x10056EE6, 0x10056F24, 0x10056F62, 0x10057114, 0x1007FCD8];
 // Lists with one row per planet: address, halfwords per row, places in the program that use it
 const LISTS = { bg: [0x10094848, 32, [0x1000B6AE]], walk: [0x10094DDC, 42, [0x10017794, 0x10018A6A, 0x10018D10, 0x1001AF7A, 0x1001B5C0]],
@@ -138,7 +138,28 @@ function picture(px, w, h, cell) {
   for (let s = 0; s < n; s++) { const o = 8 * n + s * cell * cell; w32(e, hp + 8 * s, (o | 0x80000000) >>> 0); w32(e, hp + 8 * s + 4, cell * cell); for (let y = 0; y < cell; y++) for (let x = 0; x < cell; x++) { const p = px[((s / iw | 0) * cell + y) * w + s % iw * cell + x]; e[hp + o + y * cell + x] = p ? near(p) : 0; } }
   w32(e, 0, e.length); return toLz4(e);
 }
-module.exports = { picture, joint, lzBest, repack, samePicture, C, u16, u32, w16, w32, fl, xip, load, words, bytes, split, join, comp, cells, toLz4, setAddr };
+/** Movies (tables 13 and 14): a length, then steps. A step's high byte has one bit for each number that follows; step 1 shows a picture, step 0x10 starts another movie. */
+const steps = w => { const o = []; for (let i = 1; i < w.length;) { let n = 1; if (w[i] !== 0xFCBD) for (let b = w[i] >> 8; b; b >>= 1) n += b & 1; o.push(i); i += n; if (i > w.length) throw new Error('unknown movie'); } return o; };
+const movieOf = (t, i) => words(t[14]).slice(2 * u16(t[13], 2 * i), 2 * u16(t[13], 2 * i + 2));
+/** Brings movies from another ROM with everything they use; one that is there already is not added again. Neon's own table is full,
+ * so new ones (numbers after Neon's last) lie beside the added program, see find_movie in entry.S. */
+function movieStore(to) {
+  const have = new Map(), first = to[13].length / 2 - 1, made = []; for (let i = 0; i < first; i++) { const k = movieOf(to, i).join(); if (!have.has(k)) have.set(k, i); }
+  const from = (tabs, sprite) => { const done = new Map(), movie = id => {
+    if (done.has(id)) return done.get(id); const w = movieOf(tabs, id); if (!w.length || w.length & 1) throw new Error('no movie ' + id);
+    for (const i of steps(w)) if (w[i] & 0x8000 && w[i] !== 0xFCBD) { const k = w[i] & 255; if (k === 1) w[i + 1] = sprite(w[i + 1]); else if (k === 0x10) w[i + 1] = movie(w[i + 1]); }
+    const k = w.join(); if (!have.has(k)) { have.set(k, first + made.length); made.push(w); }
+    done.set(id, have.get(k)); return have.get(k); }; return movie; };
+  return { first, made, from };
+}
+/** A picture of a finished ROM with its own copy of the drawing (it may share one with another picture). */
+function whole(rom, at) {
+  const len = u32(rom, at), h = C.spriteHeader(rom.slice(at, at + len)); if (!(h.flags & 8) || h.pixOffset + 8 * h.numSprites !== len) return rom.slice(at, at + len);
+  const cells = Array.from({ length: h.numSprites }, (_, t) => { const p = at + h.pixOffset, o = u32(rom, p + 8 * t), n = u32(rom, p + 8 * t + 4); return [o & 0x80000000, rom.slice(p + (o & 0x7fffffff), p + (o & 0x7fffffff) + n)]; });
+  const e = new Uint8Array(len + cells.reduce((t, c) => t + (c[1].length + 3 & ~3), 0)); e.set(rom.slice(at, at + len)); w32(e, 0, e.length); let o = 8 * h.numSprites;
+  cells.forEach(([f, c], t) => { w32(e, h.pixOffset + 8 * t, (o | f) >>> 0); e.set(c, h.pixOffset + o); o += c.length + 3 & ~3; }); return e;
+}
+module.exports = { LISTS, whole, picture, movieOf, steps, joint, lzBest, repack, samePicture, C, u16, u32, w16, w32, fl, xip, load, words, bytes, split, join, comp, cells, toLz4, setAddr };
 if (require.main === module) {
   const N = C.openRom(load('neon')), W = C.openRom(load('water')), nt = split(N.files[0]), wt = split(W.files[0]);
   const ix = words(nt[4]), cd = words(nt[5]), wi = words(wt[4]), wc = words(wt[5]), entries = N.entries.slice();
@@ -185,6 +206,24 @@ if (require.main === module) {
     list.bg[3 + fi] = Array.from({ length: 32 }, (_, i) => ig.group(g(i % 16)));   // the second view (closer to the water) is left out: too big
     list.walk[3 + fi] = Array.from({ length: 42 }, (_, i) => { const v = u16(G.rom, fl(0x100933AE) + 2 * (42 * row + i)); return v >= 600 ? ig.group(v) : v; });
   }
+  // ---- small scenes of the six fields: hatching egg, egg train, the movie of the mountain that brings the eggs, the warning, the ball game
+  const store = movieStore(nt);
+  { const mw = store.from(wt, iw.sprite), mg = store.from(gt, ig.sprite), row = (R, a, n, r) => Array.from({ length: n }, (_, i) => u16(R.rom, fl(a) + 2 * (n * r + i))), before = entries.length;
+    for (const fi of want) {
+      const old = fi < 3, r = old ? fi : ROWS[fi], R = old ? W : G, m = old ? mw : mg, to = 3 + fi;
+      list.l3[to] = [(old ? iw : ig).sprite([[132, 133, 134], [139, 140, 138]][old ? 0 : 1][r])];                       // the egg
+      list.egg[to] = [m(old ? 180 + r : [178, 179, 177][r])];
+      list.speed[to] = row(R, old ? 0x10086918 : 0x100A012C, 3, r).map(m);                                          // the warning
+      const w = old ? [1464 + r, 1467 + r, 1470, 1471] : row(R, 0x10095778, 4, r); list.wagon[to] = [m(w[0]), m(w[1]), ...list.wagon[1].slice(2)];
+      list.l6[to] = row(R, old ? 0x1007A358 : 0x10093920, 8, r).map(m);                                             // the mountain
+      const [ground, tree, bird] = old ? [1437 + r, 1440 + r, 1443 + r] : [2231 + r, 2238 + r, 2235 + r], b = comp(ix, cd, list.l1[1][2]).slice(); b[3] = (old ? iw : ig).sprite(bird);
+      ix.push(cd.length); cd.push(...b); if (cd.length & 1) cd.push(0);
+      list.l1[to] = [list.l1[1][0], (old ? iw : ig).sprite(ground), ix.length - 1, (old ? iw : ig).sprite(tree)];         // the ball game
+    }
+    console.log('small scenes:', entries.length - before, 'new pictures,', store.made.length, 'new movies'); }
+  // ---- the six spots of a place for facilities: spot (a picture group), distance. The game's table gets a copy in memory, so New Tama's row can follow the field (book.c)
+  const spots = [0, 1, 2, ...[3, 4, 5, 6, 7, 8].map(() => 1)].map(p => Array.from({ length: 24 }, (_, i) => u16(N.rom, fl(0x1009D866) + 48 * p + 2 * i)));
+  for (const fi of want) { const old = fi < 3, R = old ? W : G, a = old ? 0x100830DE + 24 * fi : 0x1009BA92 + 48 * ROWS[fi], six = Array.from({ length: 12 }, (_, i) => { const v = u16(R.rom, fl(a) + 2 * i); return i & 1 ? v : (old ? iw : ig).group(v); }); spots[3 + fi] = [...six, ...six]; }
   // ---- the picker for the fields of New Tama: a photo for the card, and the name that the game itself has for the field
   const cards = require('./src/cards.cjs'), photo = e => { const d = C.spriteDecode(e), h = C.spriteHeader(e); return { w: h.iw * h.sw, h: h.ih * h.sh, get: (x, y) => { const v = d.palettes[0][d.cells[(y >> 6) * h.iw + (x >> 6)][(y & 63) * 64 + (x & 63)]]; return [(v >> 11) * 255 / 31, (v >> 5 & 63) * 255 / 63, (v & 31) * 255 / 31]; } }; };
   const addPic = e => { sizes.picker = (sizes.picker || 0) + e.length; return entries.push(e) - 1; };
@@ -208,6 +247,11 @@ if (require.main === module) {
   if (cd.length > 65535) throw new Error('picture list full');
   nt[4] = bytes(ix); nt[5] = bytes(cd);
   if (process.env.REPACK !== '0') { const n = N.entries.length; let a = 0, b = 0; for (let i = 0; i < n; i++) { a += entries[i].length; entries[i] = repack(entries[i]); b += entries[i].length; } console.log('Neon pictures repacked', a >> 10, '->', b >> 10, 'KB'); }
+  // ---- the same picture twice: the earlier one keeps its header and points to the drawing of the last one
+  { const last = new Map(), id = e => crypto.createHash('sha1').update(e).digest('hex'); let n = 0, saved = 0; entries.forEach((e, i) => last.set(id(e), i));
+    entries.forEach((e, i) => { const a = last.get(id(e)), h = C.spriteHeader(e); if (a === i || !(h.flags & 8) || links.some(l => l.includes(i) || l.includes(a) && l[1] !== a)) return;
+      const head = h.pixOffset + 8 * h.numSprites, s = e.slice(0, head); w32(s, 0, head); links.push([i, a]); entries[i] = s; n++; saved += e.length - head; });
+    console.log('double pictures:', n, 'share a drawing,', saved >> 10, 'KB saved'); }
   // ---- big scenery cells that do not fit go to the empty area at the end of the chip; the picture keeps its table
   const OUT_A = 0xF7E000, OUT_B = 0xFFF000; // 0xF06000-0xF7DFFF are 24 save slots of the game
   let outAt = OUT_A; const outParts = [], moved = [];
@@ -220,7 +264,7 @@ if (require.main === module) {
   { const pack = C.ASSET_BASE + u32(rom, C.ASSET_BASE + 16 + 16 + 4);
     for (const [at, b] of outParts) { if (rom.slice(at, at + b.length).some(x => x !== 0xFF)) throw new Error('area not empty'); rom.set(b, at); }
     for (const [i, base] of moved) { const h = pack + u32(rom, pack + 4 * i), pix = h + u16(rom, h + 20); if (u16(rom, h + 6) !== 64) throw new Error('picture table'); for (let t = 0; t < 64; t++) { const o = u32(rom, pix + 8 * t), p = o & 0x80000000; w32(rom, pix + 8 * t, ((base + (o & 0x7fffffff) - pix) | p) >>> 0); } }
-    for (const [b, a] of links) { const hb = pack + u32(rom, pack + 4 * b), ha = pack + u32(rom, pack + 4 * a), pb = hb + u16(rom, hb + 20), pa = ha + u16(rom, ha + 20); if (pa < pb) throw new Error('order'); for (let t = 0; t < 64; t++) { const o = u32(rom, pa + 8 * t); w32(rom, pb + 8 * t, o + pa - pb); w32(rom, pb + 8 * t + 4, u32(rom, pa + 8 * t + 4)); } }
+    for (const [b, a] of links) { const hb = pack + u32(rom, pack + 4 * b), ha = pack + u32(rom, pack + 4 * a), pb = hb + u16(rom, hb + 20), pa = ha + u16(rom, ha + 20); if (pa < pb) throw new Error('order'); for (let t = 0; t < u16(rom, hb + 6); t++) { const o = u32(rom, pa + 8 * t); w32(rom, pb + 8 * t, o + pa - pb); w32(rom, pb + 8 * t + 4, u32(rom, pa + 8 * t + 4)); } }
     w32(rom, C.ASSET_BASE + 4, C.arcChecksum(rom, C.ASSET_BASE, u32(rom, C.ASSET_BASE + 8))); }
   let bgList, at = 0xB8000; const put = t => { const a = at; rom.set(t, a); at = (a + t.length + 3) & ~3; return xip(a); };
   for (const [n, [a, , refs]] of Object.entries(LISTS)) { const to = put(bytes(list[n].flat())); if (n === 'bg') bgList = to; for (const r of refs) setAddr(rom, r, a, to); }
@@ -232,7 +276,9 @@ if (require.main === module) {
   const text = (t, i) => { const o = 2 * (u16(t.b, 0) + 2), p = 2 * u16(t.b, 2 * i); if (p < o) throw new Error('text'); let q = p; while (u16(t.b, q)) q += 2; return t.b.slice(p, q + 2); };
   const jade = C.textTablesOf(load('glacier')).tabs; if (C.textGet(load('glacier'), 0x10) !== 'FOREST' || C.textGet(load('glacier'), 0x0E) !== 'TROPICAL' || C.textGet(load('neon'), 0x4B) !== 'ICE' || C.textGet(load('neon'), 0x40) !== 'LAND') throw new Error('unexpected texts');
   const nameList = new Uint8Array(4 * 2 * jade.length); jade.forEach((t, l) => [0x10, 0x0E].forEach((i, k) => w32(nameList, 4 * (2 * l + k), put(text(t, i)))));
-  [bgList, items, pinId, records, put(nameList)].forEach((v, i) => w32(rom, progAt + slots + 4 * i, v));
+  if (store.first !== 3240) throw new Error('number of movies');   // also in entry.S
+  let m0 = at; const starts = new Uint8Array(4 * store.made.length + 4); store.made.forEach((w, i) => { w32(starts, 4 * i, put(bytes(w))); }); w32(starts, 4 * store.made.length, xip(at)); console.log('movies', at - m0, 'bytes');
+  [bgList, items, pinId, records, put(nameList), put(starts), store.made.length, put(bytes(spots.flat()))].forEach((v, i) => w32(rom, progAt + slots + 4 * i, v));
   setAddr(rom, 0x1006E680, 0x1000AB39, help + 36 + 1); // galaxy map: the cursor's own routine
   const jump = (a, off) => { bl(rom, a, help + off); w16(rom, fl(a) + 2, u16(rom, fl(a) + 2) & ~0x4000); }; // goes there and does not come back
   expect(rom, 0x10018C1C, '4ff49070'); rom.set([0x4F, 0xF4, 0x98, 0x70], fl(0x10018C1C)); // the map's memory: 0x120 -> 0x130 bytes
@@ -246,6 +292,8 @@ if (require.main === module) {
   const swap = (a, hex, now) => { expect(rom, a, hex); if (now.length !== hex.length) throw new Error('length'); rom.set(Buffer.from(now, 'hex'), fl(a)); };
   for (const a of [0x10014A3E, 0x10014ABE, 0x10014AF8, 0x10014DC2, 0x10071FD2]) { const o = fl(a) + 2; if ((u16(rom, o) & 0xFFF) !== RAM) throw new Error('unexpected planet read'); w16(rom, o, u16(rom, o) & 0xF000 | PLACE); } // the notes: place, not planet
   jumpTo(0x100813CC, '80b590b0', 'winner'); jumpTo(0x10081450, '80b590b0', 'winner'); jumpTo(0x1008187C, '80b586b0', 'drop_winner'); jumpTo(0x100814D4, '80b5a0b0', 'food_line'); jumpTo(0x1000B638, '81b08df8', 'place_icon');
+  for (const a of [0x10044C4E, 0x10044CB0, 0x10045480, 0x100454E2, 0x1006FB74, 0x1006FDAC, 0x10070D3C, 0x10070E38, 0x10070F7C, 0x100710F0, 0x10083300, 0x10083392]) setAddr(rom, a - 4, 0x1009D866, 0x180011A4); // SPOTS in book.c
+  jumpTo(0x10023A04, '80b584b0', 'find_movie'); jumpTo(0x10023A44, '80b582b0', 'movie_length');
   jumpTo(0x10017140, '83b08df8', 'neighbours'); jumpTo(0x1001722C, '83b08df8', 'neighbour'); // no neighbours in the fields
   swap(0x10010756, '0328', '0928'); swap(0x10014C4C, '0328', '0928'); swap(0x1003CEBA, '0328', '0928'); // "no winner" is 9 now
   swap(0x100107C4, '3d993ba830f81100', '3d9900bf00bf00bf'); bl(rom, 0x100107C8, sym.kid_line);   // baby -> kid

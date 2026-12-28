@@ -83,16 +83,25 @@ void set_planet(u32 planet) {
   if (PLACE != was) for (int i = 0x15E; i < 0x164; i++) SETTINGS[i] = 0;
 }
 
+/* the spots for facilities: the game reads this copy of its table (three planets, 24 numbers each). New Tama's row follows the field. */
+extern const u16 *const spots;
+static void copy_spots(void) {
+  u32 field = PLANET == NEW_TAMA && PLACE > 2 && PLACE < 9 ? PLACE : NEW_TAMA;
+  for (int p = 0; p < 3; p++) for (int i = 0; i < 24; i++) SPOTS[24 * p + i] = spots[24 * (p == NEW_TAMA ? field : (u32)p) + i];
+}
+
 /* after the save was loaded: 3-8 only belong to New Tama, anything else becomes the planet */
 void check_place(void) {
   u32 p = PLACE; CHOSEN = 0;
   if (PLANET != NEW_TAMA || p < 3 || p > 8) PLACE = PLANET;
+  copy_spots();
 }
 
 /* the game's one lookup of a place's scenery (planet, close view). New Tama looks like the field chosen for this trip,
  * otherwise like the field that is home. As in the original, babies and kids move (UFO); teens and adults look around and go home. */
 u32 scenery(u32 planet, u32 view) {
   if (!ON_MAP) CHOSEN = 0;
+  copy_spots();
   if ((u8)planet == NEW_TAMA) {
     if (CHOSEN && CHOSEN < 9) planet = CHOSEN;
     else if (PLANET == NEW_TAMA && PLACE > 2 && PLACE < 9) planet = PLACE;
