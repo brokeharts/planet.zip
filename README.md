@@ -5,7 +5,8 @@ the three Neon planets plus the six classic fields, chosen from New Tama on the 
 
 **This repository holds only our own code. It never contains game files, dumps or finished ROMs** (see `.gitignore`).
 
-Status: installed on a real Tamagotchi Paradise (Neon Planets), where the self test says ALL OK. Longer play on the device is still being tried.
+Status: the version before this one is installed on a real Tamagotchi Paradise (Neon Planets), where its self test says ALL OK. This version only adds
+the ParaLab menu fit below and has run in the simulator so far.
 
 ## Build
 
@@ -20,7 +21,7 @@ Status: installed on a real Tamagotchi Paradise (Neon Planets), where the self t
 2. Get ParaLab v0.3.37 (github.com/x43x61x69/ParaLab, commit `e1b3a44`) and set `PARALAB=/path/to/ParaLab/src/`.
 3. Install clang, lld, llvm and Node. Then `node build.cjs out/ultimate.bin` and `node check.cjs out/ultimate.bin`.
 
-A correct build of this version has sha256 `230dfe4bde8b4864fdc88c20a2fa23f16386c6212324b526994aa14743df5333`.
+A correct build of this version has sha256 `a24d79527e6b31b6a233568f84300f0106db42ec80fb0d9b69e1e22a008a6d58`.
 
 ## Expansions
 
@@ -57,6 +58,23 @@ On the galaxy map (Galaxy > PLANET) hold **A** for four seconds. The screen that
 Everything green gives "ALL OK!". A damaged part gives a red ERROR and a number. The test only reads, it never writes.
 C twice, or a minute without a button, leaves it. It uses the place of a developer's screen (number 21) that the game never opens.
 
+With ParaLab's menu built in, the game is no longer the builder's: the lines then say EDITED and the result OK WITH PARALAB. That is no error.
+
+## ParaLab's menu
+
+ParaLab 0.3.37 can build its menu into this ROM, with every option except "Three save slots": its place is taken by our pictures
+("the reserved Neon save area is in use"). ParaLab counts the figures from 27 on without a gap, so the kids and teens of the fields have the
+numbers 195-224 in the file. In the game those numbers belong to others, so the game reads these records from a copy with the real numbers
+(`own_figure` in `src/entry.S`).
+
+Known limit: the small character preview in the menu's TAMA editor shows noise or NO CHARACTER DATA, because the menu does not read the LZ4 form of our
+pictures. Names, points, items and the switches work.
+
+## Playdates with older editions (known limit, read from the programs, not tried)
+
+A playdate sends the pictures of the Tama as they are stored. Ours are packed as LZ4 to make room. Neon Planets can unpack that, the earlier editions
+(checked: Water and Glacier) have no code for it, so there the visiting Tama probably looks scrambled.
+
 ## Parts
 
 | path | what |
@@ -76,7 +94,8 @@ The scripts contain the absolute path of the work folder (`go.sh`, `build.cjs`);
 The logic tests also need `low.bin` (first 64 KB of memory of the running game, read with the simulator's `?ADDRESS`)
 and the memory snapshots made by `dump_ram.py`.
 
-`tester.py` and `tester2.py` run the self test, also on damaged copies of the ROM.
+`tester.py` and `tester2.py` run the self test, also on damaged copies of the ROM. `menu.cjs` tries every option of ParaLab's menu,
+`plab.cjs` does it with ParaLab's own app in a browser, `withmenu.py` compares the game with and without the menu.
 
 Before an install: `tests/install.cjs ROM DEVICE OUT` runs ParaLab's own write (keep saves) on a pretend device, also with the power cut at
 many moments; `boot_installed.py` and `boot_back.py` start the result, and the original game after going back; `allscr.py` opens

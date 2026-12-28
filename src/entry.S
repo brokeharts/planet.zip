@@ -109,6 +109,26 @@ recipes_at:
   mov r0,r1
   bl recipe_list
   pop {r1-r3,pc}
+@ the game found a character's record (at sp+8 before the call) and keeps it at sp+0x14. In the file the kids and teens of the fields
+@ have the numbers 195-224 for their figure, because ParaLab wants them without a gap; there the game has others, so it gets a copy.
+.global own_figure
+.thumb_func
+own_figure:
+  ldr r0,[sp,#8]
+  ldrh r1,[r0]
+  movw r2,#9000
+  cmp r1,r2
+  bhs 1f
+  ldrh r1,[r0,#2]
+  subs r1,#195
+  cmp r1,#30
+  bhs 1f
+  ldr r0,=figures
+  ldr r0,[r0]
+  movs r2,#30
+  mla r0,r1,r2,r0
+1: str r0,[sp,#0x14]
+  bx lr
 .global find_movie, movie_length
 .thumb_func
 find_movie:                     @ r0: movie -> its place; the new ones follow after the game's 3240
@@ -162,3 +182,5 @@ names: .word 0
 movies: .word 0,0              @ list of places, how many
 .global spots
 spots: .word 0                  @ 24 numbers for each of the nine places
+.global figures
+figures: .word 0                @ records of the kids and teens with the figure numbers that the game uses

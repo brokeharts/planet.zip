@@ -2,6 +2,7 @@
  * It takes the place of a small developer's screen that the game never opens (number 21, "TEST TCP ID"), and writes text with
  * the game's own small letters. It reads the whole game memory with the routine of the factory's ROM TEST and compares it with
  * two sums that the builder stored, looks whether the save has a good copy, and shows which buttons arrived.
+ * If ParaLab has built its menu in, the game is no longer the builder's: the lines say EDITED then, that is no error.
  * It never writes anything. C twice, or a minute without a button: back home. */
 #include "game.h"
 #define pressed   FN(0x10006328, int, int)                       /* 1 A, 2 B, 4 C, 8 dial pushed, 0x40 and 0x80 dial turned */
@@ -22,6 +23,7 @@ typedef struct { u8 game[0x18]; void *layer; u32 time, id; u32 at, sum[2]; u8 pa
 #define TEST (*(Test **)0x180137F4)
 
 static const struct { u32 from, to; } PART[2] = { { 0x11000, 0xBFFF0 }, { 0xC0000, 0xD85000 } };
+#define PARALAB_MENU (*(const volatile u32 *)0x100AF000 != ~0u)   /* chip 0xC0000: empty in our ROM, ParaLab's menu goes there */
 #define WANTED ((const volatile u32 *)0x100AEFF0)                /* chip 0xBFFF0: the two sums */
 
 static void look(u32 at, u32 n, void *to) {                      /* exactly as the factory's ROM TEST does it */
@@ -42,7 +44,7 @@ static void some_blocks(Test *t) {
     look(from, n, b);
     for (u32 i = 0; i < n / 4; i++) h = (h ^ b[i]) * 0x01000193;
     t->sum[t->part] = h; t->at += n;
-    if (from + n == PART[t->part].to) { if (h != WANTED[t->part]) t->bad |= 1 << t->part; t->part++; t->at = 0; }
+    if (from + n == PART[t->part].to) { if (h != WANTED[t->part]) t->bad |= (PARALAB_MENU ? 16 : 1) << t->part; t->part++; t->at = 0; }
   }
   give_back(b);
 }
@@ -61,7 +63,7 @@ static void line(Test *t, int part, const char *name) {
   int y = 18 + 11 * part; write(4, y, WHITE, 0, name);
   if (t->part < part) return;
   if (t->part == part && part < SAVE) write(124, y, WHITE, 2, "%d%%", t->at / ((PART[part].to - PART[part].from) / 100));
-  else if (t->part > part) { int bad = t->bad >> part & 1; write(124, y, bad ? RED : GREEN, 2, bad ? "ERROR" : "OK"); }
+  else if (t->part > part) { int bad = t->bad >> part & 17; write(124, y, !bad ? GREEN : bad & 1 ? RED : WHITE, 2, !bad ? "OK" : bad & 1 ? "ERROR" : "EDITED"); }
 }
 void test_draw(void) {
   static const struct { u8 bit, x, y; char name[5]; } KEY[6] = { { 1, 4, 78, "A" }, { 2, 28, 78, "B" }, { 4, 52, 78, "C" }, { 0x40, 44, 89, "<" }, { 0x80, 60, 89, ">" }, { 8, 84, 89, "PUSH" } };
@@ -72,7 +74,7 @@ void test_draw(void) {
   write(4, 51, WHITE, 0, "BATTERY"); write(124, 51, WHITE, 2, "%d.%02dV", v >> 16, (v & 0xFFFF) * 100 >> 16);
   write(4, 66, WHITE, 0, "PRESS THEM ALL:"); write(4, 89, WHITE, 0, "DIAL");
   for (int i = 0; i < 6; i++) write(KEY[i].x, KEY[i].y, t->seen & KEY[i].bit ? GREEN : WHITE, 0, KEY[i].name);
-  if (t->bad) write(64, 104, RED, 1, "%08X", t->sum[t->bad & 1 ? 0 : 1]);
-  else if (t->part == DONE && t->seen == ALL) write(64, 104, GREEN, 1, "ALL OK!");
+  if (t->bad & 7) write(64, 104, RED, 1, "%08X", t->sum[t->bad & 1 ? 0 : 1]);
+  else if (t->part == DONE && t->seen == ALL) write(64, 104, GREEN, 1, t->bad ? "OK WITH PARALAB" : "ALL OK!");
   if (t->seen & 4) write(64, 117, WHITE, 1, "C AGAIN: EXIT");
 }

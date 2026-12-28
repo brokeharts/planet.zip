@@ -2,7 +2,7 @@
 import struct,json
 src=open('grow_test.py').read().split('bad=0;n=0')[0];exec(src)
 R={n:open(f'roms/{n}.bin','rb').read() for n in('neon','water','glacier')};IT={k:{int(a):b for a,b in v.items()} for k,v in json.load(open('items.json')).items()}
-U=open('/home/user/paradise-ultimate/out/t23.bin','rb').read();SYM=dict((l.split()[1],int(l.split()[0],16)) for l in open('/home/user/paradise-ultimate/out/helper.sym'))
+U=open('/home/user/paradise-ultimate/out/t24.bin','rb').read();SYM=dict((l.split()[1],int(l.split()[0],16)) for l in open('/home/user/paradise-ultimate/out/helper.sym'))
 h=lambda r,a,n:struct.unpack_from(f'<{n}H',r,a-0x10000000+0x11000)
 def ptr(o):
     a=h(U,o,4);f=lambda x,y:((x&15)<<12)|((x>>10&1)<<11)|((y>>12&7)<<8)|(y&255);return f(a[0],a[1])|f(a[2],a[3])<<16

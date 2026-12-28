@@ -1,5 +1,5 @@
 import subprocess,sys,json,os,concurrent.futures as cf
-T10='/home/user/paradise-ultimate/out/t23.bin';OLD='roms/neon.bin'
+T10='/home/user/paradise-ultimate/out/t24.bin';OLD='roms/neon.bin'
 NAMES=['Cosmic','NewTama','Tama','Land','Water','Sky','Forest','Tropical','Glacier']
 Q=['?180003A8','?180003BC','?180003C4','?180003C8','?180003D0','?18000497','?18001198','?180003EC']
 def mk(name,save,rom=T10): subprocess.run(['node','grow.cjs',rom,f'g_{name}.bin',json.dumps(save)],check=True)

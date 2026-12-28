@@ -255,7 +255,7 @@ if (require.main === module) {
   const pinId = ix.length; ix.push(cd.length); cd.push(0x1007, 28, 22, addPic(picture(cards.pin(), 32, 32, 32)));
   if (process.env.CARDS) fs.writeFileSync(process.env.CARDS, Buffer.concat([Buffer.from(`P6 128 ${96 * drawn.length} 255\n`), Buffer.from(drawn.flat().flatMap(p => p || [255, 255, 255]))]));
   // ---- the kids and teens of the six fields: Neon has their names and numbers, but one stand-in picture for all; the Glacier edition has their pictures
-  const YOUNG = [2002, 2003, 2004, 2069, 2091, 2113, ...[3005, 3070, 3092, 3114].flatMap((a, i) => Array.from({ length: i ? 4 : 12 }, (_, k) => a + k))];
+  const N_FIGURES = nt[18].length / 216, YOUNG = [2002, 2003, 2004, 2069, 2091, 2113, ...[3005, 3070, 3092, 3114].flatMap((a, i) => Array.from({ length: i ? 4 : 12 }, (_, k) => a + k))];
   { const flags = new Map(), known = nt[12].length / 2, bitsN = i => i < known ? u16(nt[12], 2 * i) : flags.get(i) || 0, mine = new Map(), before = entries.length;
     addAnimations(nt, gt, YOUNG, i => {   // other pictures (shadows ...) are shared when their flags are the same too
       if (mine.has(i)) return mine.get(i);
@@ -266,6 +266,10 @@ if (require.main === module) {
       if (bitsN(v) !== bits) { if (v < before || flags.has(v)) { const e = entries[v]; v = entries.push(e) - 1; sizes['glacier rom'] += e.length; } flags.set(v, bits); } else if (v >= before && !flags.has(v)) flags.set(v, bits);
       mine.set(i, v); return v; });
     const all = new Uint8Array(2 * entries.length); all.set(nt[12]); for (const [i, b] of flags) w16(all, 2 * i, b); nt[12] = all; console.log('kids and teens:', YOUNG.length, 'characters,', entries.length - before, 'new pictures'); }
+  // ParaLab counts the figures from 27 on without a gap, but 195-253 are the game's shopkeepers and so on. The file gets 195-224 for the
+  // new ones; the game itself reads these records from a copy with the real numbers (own_figure in entry.S)
+  const figures = new Uint8Array(30 * YOUNG.length); YOUNG.forEach((id, i) => { for (let o = 0; o < nt[11].length; o += 30) if (u16(nt[11], o) === id) {
+    if (u16(nt[11], o + 2) !== N_FIGURES + i) throw new Error('figure'); figures.set(nt[11].slice(o, o + 30), 30 * i); w16(nt[11], o + 2, 195 + i); } });
   if (cd.length > 65535) throw new Error('picture list full');
   nt[4] = bytes(ix); nt[5] = bytes(cd);
   if (process.env.REPACK !== '0') { const n = N.entries.length; let a = 0, b = 0; for (let i = 0; i < n; i++) { a += entries[i].length; entries[i] = repack(entries[i]); b += entries[i].length; } console.log('Neon pictures repacked', a >> 10, '->', b >> 10, 'KB'); }
@@ -304,7 +308,7 @@ if (require.main === module) {
   const nameList = new Uint8Array(4 * 2 * jade.length); jade.forEach((t, l) => [0x10, 0x0E].forEach((i, k) => w32(nameList, 4 * (2 * l + k), put(text(t, i)))));
   if (store.first !== 3240) throw new Error('number of movies');   // also in entry.S
   let m0 = at; const starts = new Uint8Array(4 * store.made.length + 4); store.made.forEach((w, i) => { w32(starts, 4 * i, put(bytes(w))); }); w32(starts, 4 * store.made.length, xip(at)); console.log('movies', at - m0, 'bytes');
-  [bgList, items, pinId, records, put(nameList), put(starts), store.made.length, put(bytes(spots.flat()))].forEach((v, i) => w32(rom, progAt + slots + 4 * i, v));
+  [bgList, items, pinId, records, put(nameList), put(starts), store.made.length, put(bytes(spots.flat())), put(figures)].forEach((v, i) => w32(rom, progAt + slots + 4 * i, v));
   setAddr(rom, 0x1006E680, 0x1000AB39, help + 36 + 1); // galaxy map: the cursor's own routine
   const jump = (a, off) => { bl(rom, a, help + off); w16(rom, fl(a) + 2, u16(rom, fl(a) + 2) & ~0x4000); }; // goes there and does not come back
   expect(rom, 0x10018C1C, '4ff49070'); rom.set([0x4F, 0xF4, 0x98, 0x70], fl(0x10018C1C)); // the map's memory: 0x120 -> 0x130 bytes
@@ -319,6 +323,7 @@ if (require.main === module) {
   for (const a of [0x10014A3E, 0x10014ABE, 0x10014AF8, 0x10014DC2, 0x10071FD2]) { const o = fl(a) + 2; if ((u16(rom, o) & 0xFFF) !== RAM) throw new Error('unexpected planet read'); w16(rom, o, u16(rom, o) & 0xF000 | PLACE); } // the notes: place, not planet
   jumpTo(0x100813CC, '80b590b0', 'winner'); jumpTo(0x10081450, '80b590b0', 'winner'); jumpTo(0x1008187C, '80b586b0', 'drop_winner'); jumpTo(0x100814D4, '80b5a0b0', 'food_line'); jumpTo(0x1000B638, '81b08df8', 'place_icon');
   for (const a of [0x10044C4E, 0x10044CB0, 0x10045480, 0x100454E2, 0x1006FB74, 0x1006FDAC, 0x10070D3C, 0x10070E38, 0x10070F7C, 0x100710F0, 0x10083300, 0x10083392]) setAddr(rom, a - 4, 0x1009D866, 0x180011A4); // SPOTS in book.c
+  swap(0x10024B0C, '02980590', '00bf00bf'); bl(rom, 0x10024B0C, sym.own_figure);   // the search for a character: see figures below
   jumpTo(0x10023A04, '80b584b0', 'find_movie'); jumpTo(0x10023A44, '80b582b0', 'movie_length');
   jumpTo(0x10017140, '83b08df8', 'neighbours'); jumpTo(0x1001722C, '83b08df8', 'neighbour'); // no neighbours in the fields
   swap(0x10010756, '0328', '0928'); swap(0x10014C4C, '0328', '0928'); swap(0x1003CEBA, '0328', '0928'); // "no winner" is 9 now
