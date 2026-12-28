@@ -292,7 +292,7 @@ if (require.main === module) {
   // hunting: rows of eight (food, its place in the list of 18 finds); the Water and Glacier editions also store the picture. The finds count as New Tama's.
   for (let f = 0; f < 6; f++) { const old = f < 3, R = old ? load('water') : load('glacier'), a = fl(old ? 0x10086DEC : 0x100A0600) + 48 * (old ? f : [2, 0, 1][f - 3]);
     list.l5[3 + f] = list.l5[1].map((v, i) => i & 1 ? v : u16(R, a + 6 * (i >> 1) + 2)); }
-  let bgList, at = 0xB8000; const put = t => { const a = at; if (a + t.length > 0xC0000 || rom.slice(a, a + t.length).some(x => x !== 0xFF)) throw new Error("the space for added data is full"); rom.set(t, a); at = (a + t.length + 3) & ~3; return xip(a); };
+  let bgList, at = 0xB8000; const put = t => { const a = at; if (a + t.length > 0xBFFF0 || rom.slice(a, a + t.length).some(x => x !== 0xFF)) throw new Error("the space for added data is full"); rom.set(t, a); at = (a + t.length + 3) & ~3; return xip(a); };
   for (const [n, [a, , refs]] of Object.entries(LISTS)) { const to = put(bytes(list[n].flat())); if (n === 'bg') bgList = to; for (const r of refs) setAddr(rom, r, a, to); }
   for (const a of PLACE_READS) { const o = fl(a) + 2; if ((u16(rom, o) & 0xFFF) !== RAM) throw new Error('unexpected planet read'); w16(rom, o, u16(rom, o) & 0xF000 | PLACE); }
   at = (at + 15) & ~15; require('child_process').execFileSync('sh', [path.join(__dirname, 'build.sh'), '0x' + xip(at).toString(16)]);
@@ -340,6 +340,9 @@ if (require.main === module) {
   for (const [a, was, now] of [[0x10031D0E, '0228', '0528'], [0x100474B2, '0228', '0528'], [0x100474D8, '0328', '0628'], [0x1004CC2C, '0128', '0428'], [0x1004CD7A, '0228', '0528'], [0x1004CDA0, '0328', '0628'], [0x1004CE8C, '0228', '0528'], [0x1004CEAC, '0128', '0428'],
     [0x1004CED4, '0328', '0628'], [0x1004CF20, '0328', '0628'], [0x1004CF68, '0128', '0428'], [0x1004CFA2, '0220', '0520'], [0x1004CFF0, '0220', '0520'], [0x1004D850, '0228', '0528'], [0x1004D88E, '0328', '0628']]) swap(a, was, now);
   { const p = fl(0x10095720); if ([0, 4, 8].some(o => u32(rom, p + o) !== 10000)) throw new Error('prices'); const prices = new Uint8Array(24); for (let i = 0; i < 6; i++) w32(prices, 4 * i, 10000); const to = put(prices); for (const a of [0x1004CE26, 0x1004D03C, 0x1004D7BA]) setAddr(rom, a, 0x10095720, to); }   // the same price as in every edition
+  // ---- the self test (src/tester.c) in place of the developer's screen 21: more memory, its buttons, its drawing, and home instead of the developer's menu
+  swap(0x1000F074, '2420', '3820'); calls('test_step', 0x100779E0, 0x100779CC); { const o = fl(0x100967B8); if (u32(rom, o) !== 0x1000EF61) throw new Error('screen 21'); w32(rom, o, sym.test_draw | 1); };
+  { const [T, S] = [[[0x11000, 0xBFFF0], [0xC0000, 0xD85000]], []]; for (const [a, b] of T) { let h = 0; for (let p = a; p < b; p += 4) h = Math.imul(h ^ u32(rom, p), 0x01000193) >>> 0; S.push(h); } S.forEach((h, i) => w32(rom, 0xBFFF0 + 4 * i, h)); }
   fs.writeFileSync(process.argv[2], rom);
   console.log('new pictures', JSON.stringify(sizes), 'bytes; helper data to', at.toString(16), '; assets end', built.assetEnd.toString(16), 'free after', built.free >> 10, 'KB');
 }

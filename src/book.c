@@ -4,6 +4,10 @@
  * A or the dial: next. B or dial push: go. C: back to the map. The trip itself, and Cosmic and Tama, stay the game's own. */
 #include "game.h"
 #define released  FN(0x10006328, int, int)                       /* buttons: 1 A, 2 B, 4 C, 8 dial pushed */
+#define holding   FN(0x100065D0, int, int)
+#define next      FN(0x10002A5C, void, int)                      /* the screen that follows */
+#define go_on     FN(0x1006847C, void, void *, int)              /* 0x7FE0: fade out and leave */
+#define on_event  FN(0x10009D7C, void, void *, void *)
 #define sound     FN(0x10025918, void, int)
 #define fade      FN(0x1007AE38, void, int, int, int, int, int)
 #define fading    FN(0x1007AEB4, int, void)
@@ -21,12 +25,12 @@
 #define SCENE     (*(volatile u16 *)0x1800136C)
 #define ON_MAP    ((SCENE | 1) == 0x8B)                         /* screens 0x8A, the galaxy map, and 0x8B, the arrival */
 #define SCREEN    (*(u8 **)0x18013968)
-enum { FIELDS = 7, ID_PIN = 0x59F, WAIT = 0x3332, SECOND_AREA = 0x21 };
+enum { FIELDS = 7, ID_PIN = 0x59F, WAIT = 0x3332, SECOND_AREA = 0x21, TESTER = 0x15, HOLD = 4 << 16 };
 extern const struct { u32 sceneries; const u32 *items; u32 pin; } data;   /* filled by the builder */
 extern int start_trip(void *obj);                                /* the part of map_cursor behind "B was pressed" */
 
 /* 16 more bytes at the end of the map's own memory; the game clears them */
-typedef struct { void *layer; u8 *list; enum { CLOSED, OPENING, OPEN, LEAVING, GOING } state; } Book;
+typedef struct { void *layer; u8 *list; enum { CLOSED, OPENING, OPEN, LEAVING, GOING } state; s32 held; } Book;
 #define BOOK ((Book *)(SCREEN + 0x120))
 
 static u32 place_of(u32 card) { return card ? card + 2 : NEW_TAMA; }
@@ -47,6 +51,11 @@ int book_cursor(void *obj, int event) {
   if (event != 8) return map_cursor(obj, event);
   if (b->state == CLOSED) {
     CHOSEN = 0;
+    if (released(1)) b->held = now;
+    if (!holding(1)) b->held = 0;
+    if (b->held && now - b->held > HOLD && SCENE == 0x8A) {      /* A held: the self test (src/tester.c); the map ends as it does for C */
+      *(volatile u8 *)0x18001316 |= 8; next(TESTER); sound(1); on_event(obj, 0); go_on(scr, 0x7FE0); return 0;
+    }
     if (now - *last <= WAIT || !(released(2) || released(8)) || scr[0x55 + (signed char)scr[0x50]] != NEW_TAMA) return map_cursor(obj, event);
     sound(1); fade_out(); b->state = OPENING; return 0;
   }

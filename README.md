@@ -20,7 +20,7 @@ Status: works in the simulator. Not yet installed on a real device.
 2. Get ParaLab v0.3.37 (github.com/x43x61x69/ParaLab, commit `e1b3a44`) and set `PARALAB=/path/to/ParaLab/src/`.
 3. Install clang, lld, llvm and Node. Then `node build.cjs out/ultimate.bin` and `node check.cjs out/ultimate.bin`.
 
-A correct build of this version has sha256 `ca09728077426c4db4900c81c01938e355146137143f4c1fabd6c985fec1d27e`.
+A correct build of this version has sha256 `230dfe4bde8b4864fdc88c20a2fa23f16386c6212324b526994aa14743df5333`.
 
 ## Expansions
 
@@ -46,12 +46,23 @@ Every classic field has the foods of its own edition; the three planets are exac
 | Tropical | tropical meat | fruit | bugs |
 | Glacier | frozen and canned meat | fish roe | beet and berries |
 
+## Self test
+
+On the galaxy map (Galaxy > PLANET) hold **A** for four seconds. The screen that opens
+
+- reads the whole game memory (the program, then pictures and sounds) and compares it with two sums stored by the builder,
+- looks whether the save has a good copy, and shows the battery voltage,
+- marks A, B, C, the dial (both ways) and the dial push as they arrive.
+
+Everything green gives "ALL OK!". A damaged part gives a red ERROR and a number. The test only reads, it never writes.
+C twice, or a minute without a button, leaves it. It uses the place of a developer's screen (number 21) that the game never opens.
+
 ## Parts
 
 | path | what |
 |---|---|
 | `build.cjs`, `build.sh`, `src/cards.cjs` | the builder |
-| `src/entry.S`, `src/game.h`, `src/book.c`, `src/grow.c`, `src/expand.c`, `src/foods.c` | the small program added to the game |
+| `src/entry.S`, `src/game.h`, `src/book.c`, `src/grow.c`, `src/expand.c`, `src/foods.c`, `src/tester.c` | the small program added to the game |
 | `check.cjs` | compares every picture and movie in a built ROM with the originals |
 | `tests/` | logic tests (`*_test.py`) and simulator tests (`full.sh` runs all of those) |
 | `simulator/` | the test runner for the capybara emulator |
@@ -64,6 +75,8 @@ from github.com/infinition/capybara (commit `071802b`). Compile with `cargo buil
 The scripts contain the absolute path of the work folder (`go.sh`, `build.cjs`); change it to yours.
 The logic tests also need `low.bin` (first 64 KB of memory of the running game, read with the simulator's `?ADDRESS`)
 and the memory snapshots made by `dump_ram.py`.
+
+`tester.py` and `tester2.py` run the self test, also on damaged copies of the ROM.
 
 Before an install: `tests/install.cjs ROM DEVICE OUT` runs ParaLab's own write (keep saves) on a pretend device, also with the power cut at
 many moments; `boot_installed.py` and `boot_back.py` start the result, and the original game after going back; `allscr.py` opens
