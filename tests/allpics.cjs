@@ -1,0 +1,3 @@
+// every picture of the original Neon game must look the same in the new ROM
+const U=require('/home/user/paradise-ultimate/build.cjs'),fs=require('fs'),C=U.C,rom=new Uint8Array(fs.readFileSync(process.argv[2])),R=C.openRom(rom),N=C.openRom(U.load('neon'));
+const at=C.ASSET_BASE+U.u32(rom,C.ASSET_BASE+36);let bad=0,odd=0;N.entries.forEach((e,i)=>{const o=at+U.u32(rom,at+4*i);try{if(!U.samePicture(e,rom.subarray(o,0xD85000)))bad++}catch(x){if(Buffer.compare(Buffer.from(e),Buffer.from(rom.subarray(o,o+e.length))))odd++}});console.log('Neon pictures',N.entries.length,'different',bad,'not comparable',odd);
