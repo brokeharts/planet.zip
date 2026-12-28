@@ -252,6 +252,8 @@ if (require.main === module) {
   // text number in Neon, or 0x7F00/0x7F01 for FOREST and TROPICAL, which only the Jade Forest ROM has
   const G0 = C.openRom(load('glacier')), shots = [[N, 1333, 0x17, [.4, .4]], [W, 685, 0x3F, [.3, .42]], [W, 692, 0x40, [.5, .5]], [W, 699, 0x41, [.75, .35]], [G0, 1120, 0x7F00, [.45, .4]], [G0, 1134, 0x7F01, [.55, .25]], [G0, 1148, 0x4A, [.62, .4]]];
   const drawn = shots.map(([R, i, , focus]) => cards.card(photo(R.entries[i]), focus)), cardIds = drawn.map(p => addPic(picture(p, 128, 96, 32)));
+  // the Tama File: small planet and background of each field, from the Glacier edition
+  const filePics = [[0x90, 0xB7], [0x91, 0xB8], [0x92, 0xB9], [0x93, 0xBA], [0xC4, 0xC6], [0xC5, 0xC7]].map(r => r.map((i, k) => { const h = C.spriteHeader(G0.entries[i]); if (h.iw * h.sw !== [32, 128][k] || h.numSprites !== [1, 4][k]) throw new Error('Tama File picture'); return addPic(G0.entries[i]); }));
   const pinId = ix.length; ix.push(cd.length); cd.push(0x1007, 28, 22, addPic(picture(cards.pin(), 32, 32, 32)));
   if (process.env.CARDS) fs.writeFileSync(process.env.CARDS, Buffer.concat([Buffer.from(`P6 128 ${96 * drawn.length} 255\n`), Buffer.from(drawn.flat().flatMap(p => p || [255, 255, 255]))]));
   // ---- the kids and teens of the six fields: Neon has their names and numbers, but one stand-in picture for all; the Glacier edition has their pictures
@@ -316,6 +318,7 @@ if (require.main === module) {
   let m0 = at; const starts = new Uint8Array(4 * store.made.length + 4); store.made.forEach((w, i) => { w32(starts, 4 * i, put(bytes(w))); }); w32(starts, 4 * store.made.length, xip(at)); console.log('movies', at - m0, 'bytes');
   [bgList, items, pinId, records, put(nameList), put(starts), store.made.length, put(bytes(spots.flat())), put(figures)].forEach((v, i) => w32(rom, progAt + slots + 4 * i, v));
   setAddr(rom, 0x1006E680, 0x1000AB39, help + 36 + 1); // galaxy map: the cursor's own routine
+  const skip = (a, to) => { bl(rom, a, to); w16(rom, fl(a) + 2, u16(rom, fl(a) + 2) & ~0x4000); };
   const jump = (a, off) => { bl(rom, a, help + off); w16(rom, fl(a) + 2, u16(rom, fl(a) + 2) & ~0x4000); }; // goes there and does not come back
   expect(rom, 0x10018C1C, '4ff49070'); rom.set([0x4F, 0xF4, 0x98, 0x70], fl(0x10018C1C)); // the map's memory: 0x120 -> 0x130 bytes
   for (const [a, old, off] of [[0x10018D7E, 0x1000A5E4, 44], [0x1001882A, 0x1000A5A4, 48], [0x10018858, 0x1000A76C, 52]]) { const was = rom.slice(fl(a), fl(a) + 4); bl(rom, a, old); if (was.some((v, i) => v !== rom[fl(a) + i])) throw new Error('unexpected call'); bl(rom, a, help + off); } // its update, drawing and end
@@ -331,7 +334,6 @@ if (require.main === module) {
   for (const a of [0x10044C4E, 0x10044CB0, 0x10045480, 0x100454E2, 0x1006FB74, 0x1006FDAC, 0x10070D3C, 0x10070E38, 0x10070F7C, 0x100710F0, 0x10083300, 0x10083392]) setAddr(rom, a - 4, 0x1009D866, 0x180011A4); // SPOTS in book.c
   swap(0x10024B0C, '02980590', '00bf00bf'); bl(rom, 0x10024B0C, sym.own_figure);   // the search for a character: see figures below
   jumpTo(0x10023A04, '80b584b0', 'find_movie'); jumpTo(0x10023A44, '80b582b0', 'movie_length');
-  jumpTo(0x10017140, '83b08df8', 'neighbours'); jumpTo(0x1001722C, '83b08df8', 'neighbour'); // no neighbours in the fields
   swap(0x10010756, '0328', '0928'); swap(0x10014C4C, '0328', '0928'); swap(0x1003CEBA, '0328', '0928'); // "no winner" is 9 now
   swap(0x100107C4, '3d993ba830f81100', '3d9900bf00bf00bf'); bl(rom, 0x100107C8, sym.kid_line);   // baby -> kid
   swap(0x10067A9A, '0ca830f81100', '00bf00bf00bf'); bl(rom, 0x10067A9C, sym.kid_line);           // kid -> another place's kid
@@ -342,18 +344,19 @@ if (require.main === module) {
   // ---- the foods of every field (src/foods.c)
   calls('on_shelf', 0x1007D268, 0x1001FAE8);
   for (const a of [0x1003136A, 0x1004C008, 0x1004C078, 0x1004C18C, 0x1004C252, 0x1006E76A]) { swap(a, '44f21460c1f20900', '00bf00bf00bf00bf'); bl(rom, a, sym.recipes_at); }
-  // ---- the field screens keep the planet (its friends live there); only the walking table and the neighbours need the place
+  // ---- the field screens keep the planet (its friends live there); only the walking table needs the place
   for (const [a, hex, n] of [[0x1001B5BC, '91f97801', 'row_home'], [0x1001AF76, '91f97c01', 'row_second'], [0x10018A66, '91f97401', 'row_visit'], [0x10018D0C, '91f95000', 'row_map'], [0x10017790, '9df93f00', 'row_step']]) { expect(rom, a, hex); bl(rom, a, sym[n]); }
-  calls('neighbour_seen', 0x1001722C, 0x10016FE4, 0x10016FF8, 0x1001703A, 0x1001707E, 0x10017092, 0x100170D4, 0x100172B8); calls('neighbours_seen', 0x10017140, 0x100789FC);
   // ---- the Lab shop's EXPANSION with six cards, and every place with its own second area (src/expand.c)
   calls('expanded', 0x10019480, 0x10019B98, 0x1003AB1E, 0x1003AB5C, 0x100447EC, 0x10044974, 0x1004499C, 0x10044FEE, 0x10045094, 0x100450E2, 0x1005ADF6, 0x1005AE54);
   calls('card_owned', 0x10019480, 0x10031D18, 0x100474BC, 0x1004CD84, 0x1004CEFC, 0x1004CFBA, 0x1004D85A); calls('card_buy', 0x10017114, 0x1004D7AE, 0x1004D7EA); calls('card_name', 0x1000B6E4, 0x1004CE46, 0x1004D144, 0x1004D344, 0x1004D3DC, 0x1004D5DA);
   for (const [a, was, now] of [[0x10031D0E, '0228', '0528'], [0x100474B2, '0228', '0528'], [0x100474D8, '0328', '0628'], [0x1004CC2C, '0128', '0428'], [0x1004CD7A, '0228', '0528'], [0x1004CDA0, '0328', '0628'], [0x1004CE8C, '0228', '0528'], [0x1004CEAC, '0128', '0428'],
     [0x1004CED4, '0328', '0628'], [0x1004CF20, '0328', '0628'], [0x1004CF68, '0128', '0428'], [0x1004CFA2, '0220', '0520'], [0x1004CFF0, '0220', '0520'], [0x1004D850, '0228', '0528'], [0x1004D88E, '0328', '0628']]) swap(a, was, now);
   { const p = fl(0x10095720); if ([0, 4, 8].some(o => u32(rom, p + o) !== 10000)) throw new Error('prices'); const prices = new Uint8Array(24); for (let i = 0; i < 6; i++) w32(prices, 4 * i, 10000); const to = put(prices); for (const a of [0x1004CE26, 0x1004D03C, 0x1004D7BA]) setAddr(rom, a, 0x10095720, to); }   // the same price as in every edition
-  // ---- residents of the fields (src/homes.c): eight functions take the place of the game's own
-  for (const l of fs.readFileSync(path.join(__dirname, 'out/at.txt'), 'utf8').trim().split('\n')) { const [n, a, room] = l.split(' '), was = { latest: '80b584b0', count: '85b08df8', id: '82b08df8', move_in: '80b584b0', check: '80b586b0', address: '80b582b0', size: '80b582b0', figure: '82b0adf8' }[n], b = new Uint8Array(fs.readFileSync(path.join(__dirname, 'out/at.' + n + '.bin')));
-    expect(rom, +a, was); if (!b.length || b.length > +room) throw new Error('length of ' + n); rom.set(b, fl(+a)); }
+  const AT_NAME = Object.fromEntries(['latest', 'count', 'id', 'move_in', 'check', 'address', 'size', 'figure'].map(n => [n, 'homes_' + n]));
+  // ---- residents of the fields (src/homes.c), the Tama File and the outdoor toys (src/file.c): these functions take the place of the game's own
+  for (const l of fs.readFileSync(path.join(__dirname, 'out/at.txt'), 'utf8').trim().split('\n')) { const [n, a, room] = l.split(' '), was = { latest: '80b584b0', count: '85b08df8', id: '82b08df8', move_in: '80b584b0', check: '80b586b0', address: '80b582b0', size: '80b582b0', figure: '82b0adf8',
+      file_new: '80b586b0', file_known: '80b586b0', file_seen: '80b586b0', file_add: '80b586b0', file_fill: '83b08df8', file_count: '81b08df8', file_id: '81b08df8', toy_count: '83b08df8', toy_get: '83b08df8', toy_set: '83b08df8', toy_clear: '83b08df8', toys_home: '80b586b0' }[n], b = new Uint8Array(fs.readFileSync(path.join(__dirname, 'out/at.' + n + '.bin')));
+    expect(rom, +a, was); if (!b.length || b.length > +room) throw new Error('length of ' + n); if ((sym[AT_NAME[n] || n] & ~1) !== +a) throw new Error(n + ' does not begin at its address'); rom.set(b, fl(+a)); }
   calls('homes_all', 0x10019A7C, 0x10011876);
   swap(0x10019B5E, '9df94f1040f29420c1f6000000eb810000f50270', '9df94f0000bf00bf00bf00bf00bf00bf00bf00bf'); bl(rom, 0x10019B62, sym.list_shown); swap(0x10042BE6, '01f50271', '00bf00bf'); bl(rom, 0x10042BE6, sym.list_here);
   for (const a of [0x1001772E, 0x100179D6, 0x10017AD4]) { swap(a, '00ebc100', '00bf00bf'); bl(rom, a, sym.home_here); }
@@ -361,6 +364,13 @@ if (require.main === module) {
   // (ldrb/and #3/strb -> ldrh/bic #0x2fc/strh when it is written, ldrb -> ldrh when it is read; the flag is taken out in 0x100196FC)
   for (const a of [0x100004EE, 0x10008078, 0x1002EBF6, 0x1002EDD0, 0x1002EEE6, 0x1002EFF6, 0x1006A952, 0x1007E75C]) { swap(a, '887d00f0030040ea82008875', 'c88a20f43f7040ea8200c882'); }
   swap(0x100004FE, '807d8108', 'c08a8108'); swap(0x10007AB6, '807d8108', 'c08a8108'); swap(0x10019702, '8df807109df80700', '21f040008df80700');
+  swap(0x1001F9FC, '00200590', '00bf00bf'); bl(rom, 0x1001F9FC, sym.toys_check); skip(0x1001FA00, 0x1001FA7C);   // toys that do not exist any more
+  // ---- the Tama File with nine places on three pages (src/file.c)
+  swap(0x1005C266, 'c96d01f51a71', '00bf00bf00bf'); bl(rom, 0x1005C266, sym.file_cursor); skip(0x1005C2B2, 0x1005C33C); swap(0x1005C39C, '0068806a', '00bf00bf'); bl(rom, 0x1005C39C, sym.file_open); skip(0x1005C3A0, 0x1005C3F6);
+  swap(0x1007FA1E, '45f25652c5f25552', '0928a8bf002000bf'); swap(0x1007FA26, '80fb023202ebd27202eb4202801a', '00bf'.repeat(7)); swap(0x1007FAC0, '0220', '0820');
+  calls('file_turn', 0x10024BB0, 0x1007FA44, 0x1007FADE); { const to = put(bytes([0, 1, 2, 0, 1, 2, 0, 1, 2].map(r => 0x268 + r))); for (const a of [0x1007FA58, 0x1007FAF2]) setAddr(rom, a, 0x100947E8, to); }
+  swap(0x1005B608, '0068c06d', '00bf00bf'); bl(rom, 0x1005B608, sym.file_letter); skip(0x1005B60C, 0x1005B690);
+  { const old = Array.from({ length: 6 }, (_, i) => u16(rom, fl(0x10094ED8) + 2 * i)); if (old.join() !== '153,191,154,192,155,193') throw new Error('Tama File pictures'); setAddr(rom, 0x1005B4F2, 0x10094ED8, put(bytes([...old, ...filePics.flat()]))); }
   // ---- downloaded Lab items: 32 instead of 40, all but the first four at the end of the chip
   { const base = '4ef20000c6f2da00'; for (const a of [0x10000C5C, 0x10000D2E, 0x100034CC, 0x1000366C, 0x10071DD8, 0x1008866E]) { swap(a, base + '00eb8130', '00bf00bf00bf00bf00bf00bf'); bl(rom, a, sym.item_at); }
     for (const a of [0x1000341C, 0x10003438]) { swap(a, base + '00eb8132', '00bf00bf024600bf00bf00bf'); bl(rom, a, sym.item_at); }

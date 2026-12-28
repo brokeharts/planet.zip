@@ -3,23 +3,41 @@
  * character = 60098 + home, figure = 220 + home. The fields get 36 more homes, numbers 128-163: four each in Land, Water and Sky
  * (they have no second area), eight each in Jade Forest, Tropical and Glacier.
  * Their records lie where the game kept the downloaded Lab items 5-40; see item_at in entry.S for where those went.
- * Who lives where: the game's own list for the planets (settings + 0x208), a list of the same kind for the fields (settings + 0xFA8).
+ * Who lives where: the game's own list for the planets (settings + 0x208), a list of the same kind for the fields (settings + 0xFA8, Glacier's in Fields).
  * The functions marked AT take the place of the game's own functions at that address. */
 #include "game.h"
-#define AT(name) __attribute__((section(".at." #name), used))
 #define MAGIC  (*(volatile u32 *)(SETTINGS + 0xFA0))              /* "HOME": the list for the fields is there */
 #define LATEST SETTINGS[0xFA4]                                   /* place 3-8 of the last one who moved in, 0: on a planet */
 #define PLANET_OF_LATEST (*(volatile u32 *)(SETTINGS + 0x214))    /* the game's own, lowest two bits */
 #define alive  FN(0x100195A0, int, u32)                          /* is there a good record in this home? */
 #define copy   FN(0x10093310, void, u32, u32)                    /* home, from home */
-typedef struct { u8 next : 4, last : 4, mask, shown, pad; } List;
+static u32 occupied(u32 place, u32 slot);
+u32 home_number(u32 place, u32 slot), homes_address(u32 home);
 enum { NEW_HOMES = 128, HOMES = 36, FIRST_ID = 60098, FIRST_NEW_ID = 60400 };
 
 static u32 room(u32 place) { return place - LAND < 3 ? 4 : 8; }
 volatile List *list_of(u32 place) {
   if (place < LAND) return (volatile List *)(SETTINGS + 0x208 + 4 * place);
-  if (MAGIC != 0x454D4F48) { for (int i = 0; i < 28; i += 4) *(volatile u32 *)(SETTINGS + 0xFA4 + i) = 0; MAGIC = 0x454D4F48; }
-  return (volatile List *)(SETTINGS + 0xFA8 - 4 * LAND + 4 * place);
+  volatile Fields *d = field_data();
+  return place == PLACES - 1 ? &d->glacier : (volatile List *)(SETTINGS + 0xFA8 - 4 * LAND + 4 * place);
+}
+/* The fields' part of the save. Version 4 had Glacier's list at 0xFBC, where ParaLab keeps its switch AWAKE (0xA7): it moves
+ * here, and those who are already there go into the Tama File. */
+#define DATA ((volatile Fields *)(SETTINGS + 0xE00))
+volatile Fields *field_data(void) {
+  volatile u8 *old = SETTINGS + 0xFBC;
+  if (DATA->magic == 0x354D5455) return DATA;
+  for (u32 i = 0; i < sizeof(Fields) / 4; i++) ((volatile u32 *)DATA)[i] = 0;
+  DATA->magic = 0x354D5455;
+  if (MAGIC == 0x454D4F48) {
+    u32 mask = old[1], n = old[0];
+    if (n == 0xA7) { u32 top = 0; while (mask >> top > 1) top++; n = top << 4 | ((top + 1) & 7); } else old[0] = 0;   /* overwritten: the last one is the one with the highest number */
+    if (mask) { *(volatile u8 *)&DATA->glacier = n; DATA->glacier.mask = mask; DATA->glacier.shown = old[2]; }
+    old[1] = old[2] = old[3] = 0;
+    for (u32 p = LAND; p < PLACES; p++) for (u32 s = 0; s < room(p); s++) if (occupied(p, s)) file_add(*(volatile u16 *)(homes_address(home_number(p, s)) + 0x10A));
+  } else { for (int i = 0; i < 24; i += 4) *(volatile u32 *)(SETTINGS + 0xFA4 + i) = 0; MAGIC = 0x454D4F48; }
+  file_add(*(volatile u16 *)(SETTINGS + 0x114));
+  return DATA;
 }
 /* place and slot -> number of the home. The game walks through eight slots; in the small fields slot 7 is slot 3 */
 u32 home_number(u32 place, u32 slot) {

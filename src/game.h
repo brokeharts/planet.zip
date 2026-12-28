@@ -10,3 +10,10 @@ enum { NEW_TAMA = 1, LAND = 3, PLACES = 9 };
 extern int field(void);                                           /* number of the field that is home (0-5), or -1 on a planet */
 extern u32 place_shown(u32 planet);                               /* planet 0-2 -> place 0-8: what New Tama looks like now */
 extern u32 own_planet(u32 family);                               /* the planet of a family */
+#define AT(name) __attribute__((section(".at." #name), used))     /* takes the place of the game's own function, see build.sh */
+#define BEHIND(name) __attribute__((section(".at." #name ".more"), used, noinline))   /* a helper in the room that is left behind it */
+/* what the game's save does not have for the fields (3-8), in the unused part of the settings */
+typedef struct { u8 next : 4, last : 4, mask, shown, pad; } List; /* who lives in the homes of a place, see homes.c */
+typedef struct { u32 magic; List glacier; u32 file[2][6]; u16 toys[6][2][6]; } Fields;
+extern volatile Fields *field_data(void);
+extern void file_add(u32 id);                                     /* this character is known in the Tama File */

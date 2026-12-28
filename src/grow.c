@@ -88,10 +88,3 @@ u32 secret_adult(void) { int f = field(); return f < 0 ? 4156 : SECRET[f]; }
 void mark_adult(void *list, u32 number, u32 size) { if (field() < 0) FN(0x10068414, void, void *, u32, u32)(list, number, size); }
 u32 place_icon(u32 place) { place &= 0xFF; return ICON[place < PLACES ? place : 0]; }
 
-/* The neighbours: grown-ups who moved out. The save has two lists of six for each of the three planets, and nothing for
- * the fields (the game would read other parts of the save): nobody lives there, New Tama's neighbours stay on New Tama. */
-u32 neighbour(u32 place, u32 i, u32 second) { place &= 0xFF; return place > 2 ? 0 : *(volatile u16 *)(SETTINGS + ((second & 0xFF) ? 0x1C6 : 0x1BA) + 24 * place + 2 * i); }
-u32 neighbours(u32 place, u32 second) { u32 n = 0; for (u32 i = 0; i < 6; i++) n += neighbour(place, i, second) != 0; return n; }
-/* on the screen: who lives in the place that New Tama looks like now */
-u32 neighbour_seen(u32 planet, u32 i, u32 second) { return neighbour(place_shown((u8)planet), i, second); }
-u32 neighbours_seen(u32 planet, u32 second) { return neighbours(place_shown((u8)planet), second); }

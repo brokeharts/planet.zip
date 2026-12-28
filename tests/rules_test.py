@@ -2,7 +2,7 @@ from bench import *
 import random,collections
 random.seed(5)
 from tables import *
-NEW=Rom('/home/user/paradise-ultimate/out/t25.bin','GdN_t/ram_home.bin');OLD=Rom('roms/neon.bin','GdO_t/ram_home.bin')
+NEW=Rom('/home/user/paradise-ultimate/out/t28.bin','GdN_t/ram_home.bin');OLD=Rom('roms/neon.bin','GdO_t/ram_home.bin')
 sym={l.split()[1]:int(l.split()[0],16) for l in open('/home/user/paradise-ultimate/out/helper.sym')}
 bad=n=0
 def ck(ok,*a):

@@ -205,3 +205,14 @@ movies: .word 0,0              @ list of places, how many
 spots: .word 0                  @ 24 numbers for each of the nine places
 .global figures
 figures: .word 0                @ records of the kids and teens with the figure numbers that the game uses
+
+.global file_cursor
+.thumb_func
+file_cursor:                    @ the Tama File's cursor (r1: its memory -> picture): one of three rows, the place is 0-8
+  ldr r1,[r1,#0x5c]
+1: cmp r1,#3
+  blt 2f
+  subs r1,#3
+  b 1b
+2: add.w r1,r1,#0x268
+  bx lr

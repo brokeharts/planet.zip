@@ -6,7 +6,8 @@ the three Neon planets plus the six classic fields, chosen from New Tama on the 
 **This repository holds only our own code. It never contains game files, dumps or finished ROMs** (see `.gitignore`).
 
 Status: version 2 is installed on a real Tamagotchi Paradise (Neon Planets), where its self test says ALL OK. Version 3 added the ParaLab menu fit,
-version 4 (this one) homes for the residents of every field; both have run in the simulator so far.
+version 4 homes for the residents of every field, version 5 (this one) the nine places in the Tama File and outdoor toys of their own for the fields.
+Versions 3 to 5 have run in the simulator so far.
 
 ## Build
 
@@ -21,7 +22,7 @@ version 4 (this one) homes for the residents of every field; both have run in th
 2. Get ParaLab v0.3.37 (github.com/x43x61x69/ParaLab, commit `e1b3a44`) and set `PARALAB=/path/to/ParaLab/src/`.
 3. Install clang, lld, llvm and Node. Then `node build.cjs out/ultimate.bin` and `node check.cjs out/ultimate.bin`.
 
-A correct build of this version has sha256 `76f9e43dd08642da117d05e1e3253b504f86392b61ca6837f59cdc81c62c547b`.
+A correct build of this version has sha256 `e2fa78184bf02b7c34a4168d37f9abe11dd5b63059850a16dc63c99900c3072e`.
 
 ## Expansions
 
@@ -37,10 +38,29 @@ When a place is full, only the one of that place who came first makes room, as i
 
 - The planets' 24 homes and their lists are exactly the original ones.
 - The fields' 36 homes are numbers 128-163 (characters 60400-60435, figures 348-383), in the flash at 0xDBE000-0xE4DFFF.
-  The lists are in the settings: +0xFA0 mark, +0xFA4 place of the last move, +0xFA8 four bytes for each field.
+  The lists are in the settings: +0xFA0 mark, +0xFA4 place of the last move, +0xFA8 four bytes for each field (Glacier's at +0xE04).
 - That part of the flash used to hold downloaded Lab items 5-40. There is room for 32 now: 1-4 where they were, 5-32 at 0xF7E000-0xFEDFFF.
   **Do not use a program that writes Lab items to the old places.** ParaLab 0.3.37 sees that this ROM is different and refuses.
 - ParaLab's "keep saves" keeps the flash up to 0xEFFFFF: all homes stay, but installing any ROM removes Lab items 5-32 (the game then takes them off its list).
+
+## Tama File
+
+The Tama File has all nine places on three pages of the picker: the three planets, the old fields (LAND, WATER, SKY), the new fields (FOREST, TROPICAL, ICE).
+Every field has 22 Tamas in the order of its own edition (kid, four teens, sixteen adults, the secret one), with its letter (L, W, S, F, T, I), its small planet
+and its background. Growing up makes a Tama known, as in the original; NEW! stays until its page was opened. The planets' lists are not touched.
+
+## Outdoor toys
+
+The two areas with six spots of every place are lists in the save. The game has them for its three planets only, so up to version 4 a toy that was
+put down in a field stood on New Tama instead. Now every field has its own. ParaLab's 1-SLOT TOYS works in all nine places like in the original:
+four big toys instead of two.
+
+## The fields' part of the save
+
+`Fields` in `src/game.h`, at settings + 0xE00 (the original never uses 0xAD4-0xEFF): the mark `UTM5`, Glacier's list of residents, the Tama File (known, looked at),
+the toys. It is made when a save without the mark is loaded. Version 4 had Glacier's list at +0xFBC, the byte where ParaLab keeps its switch AWAKE: switching AWAKE on
+in version 4 damaged that list. Version 5 takes the list over, repairs it if that happened, and leaves the switch alone.
+The current Tama and the residents of the fields are entered in the Tama File at the same moment.
 
 ## Foods
 
@@ -92,7 +112,7 @@ A playdate sends the pictures of the Tama as they are stored. Ours are packed as
 | path | what |
 |---|---|
 | `build.cjs`, `build.sh`, `src/cards.cjs` | the builder |
-| `src/entry.S`, `src/game.h`, `src/book.c`, `src/grow.c`, `src/expand.c`, `src/foods.c`, `src/homes.c`, `src/tester.c` | the small program added to the game |
+| `src/entry.S`, `src/game.h`, `src/book.c`, `src/grow.c`, `src/expand.c`, `src/foods.c`, `src/homes.c`, `src/file.c`, `src/tester.c` | the small program added to the game |
 | `check.cjs` | compares every picture and movie in a built ROM with the originals |
 | `tests/` | logic tests (`*_test.py`) and simulator tests (`full.sh` runs all of those) |
 | `simulator/` | the test runner for the capybara emulator |
@@ -109,9 +129,13 @@ and the memory snapshots made by `dump_ram.py`.
 `tester.py` and `tester2.py` run the self test, also on damaged copies of the ROM. `menu.cjs` tries every option of ParaLab's menu,
 `plab.cjs` does it with ParaLab's own app in a browser, `withmenu.py` compares the game with and without the menu.
 
-The residents: `homes_bench.py A|B|C` and `items_bench.py n|o` run the functions alone (A compares the planets with the original game),
-`full60.py` shows all 60 homes full, `move60.py` plays releases and breeding, `visit60.py` looks at one place from another,
-`after.py` starts an installed device, one with the power cut during a move-in, and the original game with this save.
+The Tama File and the toys: `tf2.py`, `tf5.py`, `tf8.py`, `tf9.py`, `tfa.py`, `tfb.py`, `tfc.py` (all pages), `nam2.cjs` (names against the originals), `g6.py` (growing up), `toyb.py` (1500 random steps against
+the original), `to3.py`, `to4.py`, `to5.py`, `to7.py` (toys on the screen, with ParaLab's switch). Genes: `genes.py` (mixes in the game's own test screen), `bake.py` with `bkc.cjs`
+(the look of a child as it is stored, pixel by pixel against Neon Planets and Glacier), `inh.py` (what comes from which parent).
+
+The residents: `homes_bench.py A|B|C|D` and `items_bench.py n|o` run the functions alone (A compares the planets with the original game, D takes over saves of version 4),
+`full60.py` shows all 60 homes full, `move60.py` plays releases and breeding (`move61.py` also shows the Ice list), `visit60.py` looks at one place from another,
+`v4.py make`, `install.cjs`, `v4.py start` upgrade a full device from version 4 to 5 (`awk.cjs` turns ParaLab's AWAKE on in its save), `after.py` starts an installed device, one with the power cut during a move-in, and the original game with this save.
 
 Before an install: `tests/install.cjs ROM DEVICE OUT` runs ParaLab's own write (keep saves) on a pretend device, also with the power cut at
 many moments; `boot_installed.py` and `boot_back.py` start the result, and the original game after going back; `allscr.py` opens
