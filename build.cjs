@@ -43,11 +43,12 @@ function cells(e) {
   return { h, out, size };
 }
 /** The same picture in the LZ4 form that the Neon program reads itself. Lossless. */
+/** Every tile is packed, like in the game's own pictures: the game looks for the "not packed" mark at the frame's number, not the tile's. */
 function toLz4(e) {
   const { h, out, size } = cells(e), head = e.slice(0, h.pixOffset), tab = new Uint8Array(8 * out.length), parts = [], seen = new Map(); let pos = tab.length;
   out.forEach((c, i) => {
     const k = Buffer.from(c).toString('latin1'); let r = seen.get(k);
-    if (!r) { let d = pack(c), plain = 0; if (d.length >= size) { d = c; plain = 0x80000000; } const pad = -d.length & 3, b = new Uint8Array(d.length + pad); b.set(d); r = [(pos | plain) >>> 0, d.length]; parts.push(b.map(x => x ^ 0x53)); pos += b.length; seen.set(k, r); }
+    if (!r) { const d = pack(c), plain = 0; if (d.length > 0x4000) throw new Error('tile too big to pack'); const pad = -d.length & 3, b = new Uint8Array(d.length + pad); b.set(d); r = [(pos | plain) >>> 0, d.length]; parts.push(b.map(x => x ^ 0x53)); pos += b.length; seen.set(k, r); }
     w32(tab, 8 * i, r[0]); w32(tab, 8 * i + 4, r[1]);
   });
   const o = new Uint8Array(head.length + pos); o.set(head); o.set(tab, head.length); let p = head.length + tab.length; for (const x of parts) { o.set(x, p); p += x.length; }
@@ -106,7 +107,7 @@ const samePicture = (a, b) => { const x = C.spriteDecode(a), y = C.spriteDecode(
 function repack(e) {
   const f = e[4]; if (!(f & 0x60) || f & 0x08 || f & 0x10 || e[5] >= 0x10) return e;
   const dir = path.join(__dirname, 'out', 'cache'); fs.mkdirSync(dir, { recursive: true });
-  const at = path.join(dir, require('crypto').createHash('sha1').update(e).digest('hex') + '.v2');
+  const at = path.join(dir, require('crypto').createHash('sha1').update(e).digest('hex') + '.v3');
   if (fs.existsSync(at)) return new Uint8Array(fs.readFileSync(at));
   let r = e; try { const c = toLz4(e); if (c.length < e.length && samePicture(e, c)) r = c; } catch { r = e; }
   fs.writeFileSync(at, r); return r;
@@ -183,7 +184,7 @@ if (require.main === module) {
     /** seven pictures of one field: 0 morning, 1 morning rain, 2 day, 3 day rain, 4 sunset, 5 night, 6 night rain */
     const scenery = ids => {
       for (const [x, y] of [[0, 2], [1, 3]]) {
-        const ea = R.entries[ids[x]], eb = R.entries[ids[y]], cache = path.join(__dirname, 'out', 'cache', 'j' + crypto.createHash('sha1').update(ea).update(eb).digest('hex')), hp = C.spriteHeader(ea).pixOffset;
+        const ea = R.entries[ids[x]], eb = R.entries[ids[y]], cache = path.join(__dirname, 'out', 'cache', 'k' + crypto.createHash('sha1').update(ea).update(eb).digest('hex')), hp = C.spriteHeader(ea).pixOffset;
         let full; if (fs.existsSync(cache)) full = new Uint8Array(fs.readFileSync(cache)); else {
           const j = joint(ea, eb), fake = new Uint8Array(hp + 512 + 64 * 4096); fake.set(ea.slice(0, hp)); j.a.forEach((v, k) => w16(fake, 24 + 2 * k, v)); j.cells.forEach((c, k) => { w32(fake, hp + 8 * k, (512 + 4096 * k | 0x80000000) >>> 0); w32(fake, hp + 8 * k + 4, 4096); fake.set(c, hp + 512 + 4096 * k); }); fake[4] = 3 | 0x20;
           const f = toLz4(fake), pb = new Uint8Array(512); j.b.forEach((v, k) => w16(pb, 2 * k, v)); full = new Uint8Array(f.length + 512); full.set(f); full.set(pb, f.length); fs.writeFileSync(cache, full); console.log(name, 'pictures', ids[x], '+', ids[y], ':', j.colours, 'colour pairs, mean error', j.err.toFixed(2), 'of 255'); }

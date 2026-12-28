@@ -20,7 +20,7 @@ Status: works in the simulator. Not yet installed on a real device.
 2. Get ParaLab v0.3.37 (github.com/x43x61x69/ParaLab, commit `e1b3a44`) and set `PARALAB=/path/to/ParaLab/src/`.
 3. Install clang, lld, llvm and Node. Then `node build.cjs out/ultimate.bin` and `node check.cjs out/ultimate.bin`.
 
-A correct build of this version has sha256 `866d75f55bedfb694c4a5a090c27f9e5f7aad706587a985670a3d458eafabc7c`.
+A correct build of this version has sha256 `c1e051abd7c40230c60d9be947c58f140571db7738571f729e59cfc13e068dba`.
 
 ## Parts
 

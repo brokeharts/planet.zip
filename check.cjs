@@ -34,5 +34,10 @@ let bad = 0; for (const [f, [n, first]] of Object.entries(src)) { const ids = ne
   E.forEach((e, i) => { if (!U.ofCharacter(E, i)) return; k++; const at = pk + U.u32(rom, pk + 4 * i), len = U.u32(rom, at), n = U.u16(rom, at + 6), t = at + U.u16(rom, at + 20); if (!(rom[at + 4] & 8)) return;
     for (let q = 0; q < n; q++) if (t - at + (U.u32(rom, t + 8 * q) & 0x7fffffff) + U.u32(rom, t + 8 * q + 4) > len) { wrong++; if (wrong < 4) console.log('  face without its own drawing:', i); break; } });
   if (wrong) bad++; console.log('character pictures:', k, ',', wrong, 'without their own drawing'); }
+{ // the game never leaves a tile unpacked in a packed picture (it looks for that mark at the wrong tile), and unpacks from a buffer of 0x4000 bytes
+  const pk = 0x111000 + U.u32(rom, 0x111000 + 36), n = U.u32(rom, pk) / 4; let loose = 0, big = 0, tiles = 0;
+  for (let i = 0; i < n; i++) { const at = pk + U.u32(rom, pk + 4 * i), t = at + U.u16(rom, at + 20); if (!(rom[at + 4] & 0x68)) continue;
+    for (let q = 0; q < U.u16(rom, at + 6); q++) { tiles++; if (U.u32(rom, t + 8 * q) >>> 31) { if (!loose++) console.log('  unpacked tile in picture', i); } if (U.u32(rom, t + 8 * q + 4) > 0x4000) big++; } }
+  if (loose || big) bad++; console.log('packed tiles:', tiles, ',', loose, 'left unpacked,', big, 'too big'); }
 let changed = 0; for (let p = 0xD85000; p < 0x1000000; p++) if (rom[p] !== N[p]) changed++; for (let p = 0; p < 0x11000; p++) if (rom[p] !== N[p]) changed++;
 console.log(bad ? 'PROBLEM' : 'pictures OK', '; bytes changed in start-up and save areas:', changed);
