@@ -5,7 +5,7 @@ the three Neon planets plus the six classic fields, chosen from New Tama on the 
 
 **This repository holds only our own code. It never contains game files, dumps or finished ROMs** (see `.gitignore`).
 
-Status: works in the simulator. Not yet installed on a real device.
+Status: installed on a real Tamagotchi Paradise (Neon Planets), where the self test says ALL OK. Longer play on the device is still being tried.
 
 ## Build
 
