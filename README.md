@@ -65,6 +65,10 @@ The scripts contain the absolute path of the work folder (`go.sh`, `build.cjs`);
 The logic tests also need `low.bin` (first 64 KB of memory of the running game, read with the simulator's `?ADDRESS`)
 and the memory snapshots made by `dump_ram.py`.
 
+Before an install: `tests/install.cjs ROM DEVICE OUT` runs ParaLab's own write (keep saves) on a pretend device, also with the power cut at
+many moments; `boot_installed.py` and `boot_back.py` start the result, and the original game after going back; `allscr.py` opens
+all 131 screens in every place and presses random buttons (screen 124 stops in the original game too when it is opened this way).
+
 ## Thanks
 
 ParaLab, capybara, and the fan who first showed a combined Paradise.
