@@ -165,6 +165,7 @@ function ofCharacter(entries, i) {
   for (let k = i; k >= 0 && k > i - 6; k--) { const h = C.spriteHeader(entries[k]); if (h.sw === 64 && h.sh === 64 && h.numSprites === 20) return true; }
   const h = C.spriteHeader(entries[i]); return h.sw === 64 && h.sh === 32 && h.numSprites >= 18 || h.sw === 32 && h.sh === 16 && h.numSprites >= 12;
 }
+fs.mkdirSync(path.join(__dirname, 'out', 'cache'), { recursive: true });
 module.exports = { ofCharacter, LISTS, whole, picture, movieOf, steps, joint, lzBest, repack, samePicture, C, u16, u32, w16, w32, fl, xip, load, words, bytes, split, join, comp, cells, toLz4, setAddr };
 if (require.main === module) {
   const N = C.openRom(load('neon')), W = C.openRom(load('water')), nt = split(N.files[0]), wt = split(W.files[0]);
