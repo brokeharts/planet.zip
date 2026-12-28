@@ -87,6 +87,28 @@ row_step:
   ldrsb.w r0,[sp,#0x47]         @ 0x3f before the push
   bl place_shown
   pop {r1,pc}
+@ a food is noted: r0 family, r1 kind; the food is at sp+0x5c, its kind at sp+0x58
+.global food_check
+.thumb_func
+food_check:
+  push {r4,lr}
+  mov r4,r0
+  ldr r2,[sp,#0x64]
+  ldrh r2,[r2]
+  bl food_kind
+  str r0,[sp,#0x60]
+  mov r1,r0
+  mov r0,r4
+  bl food_rejected
+  pop {r4,pc}
+@ in place of loading the address of the recipes into r0; r1: number of the recipe
+.global recipes_at
+.thumb_func
+recipes_at:
+  push {r1-r3,lr}
+  mov r0,r1
+  bl recipe_list
+  pop {r1-r3,pc}
 .global find_movie, movie_length
 .thumb_func
 find_movie:                     @ r0: movie -> its place; the new ones follow after the game's 3240

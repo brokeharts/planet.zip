@@ -40,6 +40,13 @@ for (const [f, [n, first]] of Object.entries(src)) {
     const [ground, tree, bird] = w.l1(r); if (!samePic(n, w.l3(r), get('l3', f)) || !samePic(n, ground, get('l1', 4 * f + 1)) || !samePic(n, tree, get('l1', 4 * f + 3)) || !samePic(n, bird, U.comp(ix, cd, get('l1', 4 * f + 2))[3])) { wrong++; console.log('  different picture:', n, r); }
     for (let i = 0; i < 24; i++) { const o = U.u16(O[n].rom, U.fl(w.spots[0]) + w.spots[1] * r + 2 * (n === 'water' ? i % 12 : i)), v = U.u16(rom, spots + 48 * f + 2 * i); const ga = i & 1 ? 0 : group(T[n], o), gb = i & 1 ? 0 : U.comp(ix, cd, v); if (i & 1 ? v !== o : Math.abs(ga.length - gb.length) > 1 || ga.some((x, k) => k >= 5 ? (gb[k] ?? 0) !== x : k === 3 ? !samePic(n, x, gb[k]) : x !== gb[k])) { wrong++; console.log('  different spot:', n, r, i); } } }
   if (wrong) bad++; console.log('small scenes:', seen.size, 'movies,', pics.size, 'pictures,', wrong, 'different'); }
+{ // foods of the fields: hunting rows and recipes as in the Water and Glacier editions, the finds counted like New Tama's
+  const sym = Object.fromEntries(fs.readFileSync(__dirname + '/out/helper.sym', 'utf8').trim().split('\n').map(l => l.split(' ')).map(([a, n]) => [n, U.fl(parseInt(a, 16))])), h = (r, a, i) => U.u16(r, a + 2 * i); let wrong = 0;
+  const near = U.fl(U.LISTS.l5[2][0]), mov = o => { const a = h(rom, o, 0), b = h(rom, o, 1); return (a & 15) << 12 | (a >> 10 & 1) << 11 | (b >> 12 & 7) << 8 | b & 255; }, hunt = U.fl((mov(near) | mov(near + 4) << 16) >>> 0);
+  for (let f = 0; f < 6; f++) { const R = O[f < 3 ? 'water' : 'glacier'].rom, row = f < 3 ? f : [2, 0, 1][f - 3], a = U.fl(f < 3 ? 0x10086DEC : 0x100A0600) + 48 * row, d = U.fl(f < 3 ? 0x1007A620 : 0x10091FBC) + 16 * (f % 3);
+    for (let i = 0; i < 8; i++) { if (h(rom, hunt + 32 * (3 + f), 2 * i) !== h(R, a, 3 * i + 1) || h(rom, hunt + 32 * (3 + f), 2 * i + 1) !== h(N, U.fl(0x100A2234) + 32, 2 * i + 1)) wrong++; if (h(rom, sym.DISH + 16 * f, i) !== h(R, d, i)) wrong++; } }
+  for (let i = 0; i < 48; i++) if (h(rom, hunt, i) !== h(N, U.fl(0x100A2234), i)) wrong++;
+  if (wrong) bad++; console.log('foods of the fields:', wrong, 'different'); }
 { // the game copies whole faces into the save by the length in the header: these pictures must hold their own drawing, right to that length
   const E = U.C.openRom(rom).entries.map((e, i) => e), pk = 0x111000 + U.u32(rom, 0x111000 + 36); let k = 0, wrong = 0;
   E.forEach((e, i) => { if (!U.ofCharacter(E, i)) return; k++; const at = pk + U.u32(rom, pk + 4 * i), len = U.u32(rom, at), n = U.u16(rom, at + 6), t = at + U.u16(rom, at + 20); if (!(rom[at + 4] & 8)) return;

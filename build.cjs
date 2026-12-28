@@ -289,6 +289,9 @@ if (require.main === module) {
     for (const [i, base] of moved) { const h = pack + u32(rom, pack + 4 * i), pix = h + u16(rom, h + 20); if (u16(rom, h + 6) !== 64) throw new Error('picture table'); for (let t = 0; t < 64; t++) { const o = u32(rom, pix + 8 * t), p = o & 0x80000000; w32(rom, pix + 8 * t, ((base + (o & 0x7fffffff) - pix) | p) >>> 0); } }
     for (const [b, a] of links) { const hb = pack + u32(rom, pack + 4 * b), ha = pack + u32(rom, pack + 4 * a), pb = hb + u16(rom, hb + 20), pa = ha + u16(rom, ha + 20); if (pa < pb) throw new Error('order'); for (let t = 0; t < u16(rom, hb + 6); t++) { const o = u32(rom, pa + 8 * t); w32(rom, pb + 8 * t, o + pa - pb); w32(rom, pb + 8 * t + 4, u32(rom, pa + 8 * t + 4)); } }
     w32(rom, C.ASSET_BASE + 4, C.arcChecksum(rom, C.ASSET_BASE, u32(rom, C.ASSET_BASE + 8))); }
+  // hunting: rows of eight (food, its place in the list of 18 finds); the Water and Glacier editions also store the picture. The finds count as New Tama's.
+  for (let f = 0; f < 6; f++) { const old = f < 3, R = old ? load('water') : load('glacier'), a = fl(old ? 0x10086DEC : 0x100A0600) + 48 * (old ? f : [2, 0, 1][f - 3]);
+    list.l5[3 + f] = list.l5[1].map((v, i) => i & 1 ? v : u16(R, a + 6 * (i >> 1) + 2)); }
   let bgList, at = 0xB8000; const put = t => { const a = at; if (a + t.length > 0xC0000 || rom.slice(a, a + t.length).some(x => x !== 0xFF)) throw new Error("the space for added data is full"); rom.set(t, a); at = (a + t.length + 3) & ~3; return xip(a); };
   for (const [n, [a, , refs]] of Object.entries(LISTS)) { const to = put(bytes(list[n].flat())); if (n === 'bg') bgList = to; for (const r of refs) setAddr(rom, r, a, to); }
   for (const a of PLACE_READS) { const o = fl(a) + 2; if ((u16(rom, o) & 0xFFF) !== RAM) throw new Error('unexpected planet read'); w16(rom, o, u16(rom, o) & 0xF000 | PLACE); }
@@ -324,7 +327,10 @@ if (require.main === module) {
   swap(0x1004EB14, '51a830f81100', '00bf00bf00bf'); bl(rom, 0x1004EB16, sym.partner_line);
   calls('teen_table', 0x10093612, 0x10010934); calls('adult_table', 0x10093612, 0x10010B04); calls('friend_planet', 0x10003CA0, 0x1001099C, 0x10010B46, 0x10010C02, 0x1003D66A);
   calls('shell_planet', 0x1002B69C, 0x10010C30); calls('secret_teen', 0x1000B5D8, 0x10010C5E); expect(rom, 0x10010C72, '41f23c00'); bl(rom, 0x10010C72, sym.secret_adult); calls('mark_adult', 0x10068414, 0x10010CD6);
-  calls('food_rejected', 0x1001EE20, 0x10010EDA); calls('home_planet', 0x10003CA0, 0x100101AE); calls('own_planet', 0x10003CA0, 0x1004E7D2, 0x1004F77A, 0x1008B9D4, 0x1008E8B6); calls('own_group', 0x10003C28, 0x1004E7E8, 0x1004F790, 0x1008B85E, 0x1008B9EC);
+  calls('food_check', 0x1001EE20, 0x10010EDA); calls('home_planet', 0x10003CA0, 0x100101AE); calls('own_planet', 0x10003CA0, 0x1004E7D2, 0x1004F77A, 0x1008B9D4, 0x1008E8B6); calls('own_group', 0x10003C28, 0x1004E7E8, 0x1004F790, 0x1008B85E, 0x1008B9EC);
+  // ---- the foods of every field (src/foods.c)
+  calls('on_shelf', 0x1007D268, 0x1001FAE8);
+  for (const a of [0x1003136A, 0x1004C008, 0x1004C078, 0x1004C18C, 0x1004C252, 0x1006E76A]) { swap(a, '44f21460c1f20900', '00bf00bf00bf00bf'); bl(rom, a, sym.recipes_at); }
   // ---- the field screens keep the planet (its friends live there); only the walking table and the neighbours need the place
   for (const [a, hex, n] of [[0x1001B5BC, '91f97801', 'row_home'], [0x1001AF76, '91f97c01', 'row_second'], [0x10018A66, '91f97401', 'row_visit'], [0x10018D0C, '91f95000', 'row_map'], [0x10017790, '9df93f00', 'row_step']]) { expect(rom, a, hex); bl(rom, a, sym[n]); }
   calls('neighbour_seen', 0x1001722C, 0x10016FE4, 0x10016FF8, 0x1001703A, 0x1001707E, 0x10017092, 0x100170D4, 0x100172B8); calls('neighbours_seen', 0x10017140, 0x100789FC);

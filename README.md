@@ -20,7 +20,7 @@ Status: works in the simulator. Not yet installed on a real device.
 2. Get ParaLab v0.3.37 (github.com/x43x61x69/ParaLab, commit `e1b3a44`) and set `PARALAB=/path/to/ParaLab/src/`.
 3. Install clang, lld, llvm and Node. Then `node build.cjs out/ultimate.bin` and `node check.cjs out/ultimate.bin`.
 
-A correct build of this version has sha256 `740ac42889fa633834be7de69322b2f2aac5361119ddcc12c218b8e1434501ac`.
+A correct build of this version has sha256 `ca09728077426c4db4900c81c01938e355146137143f4c1fabd6c985fec1d27e`.
 
 ## Expansions
 
@@ -29,12 +29,29 @@ plus Jade Forest, Tropical and Ice (Glacier). A bought field has its second area
 Land, Water and Sky have no expansion in the original game either. What is owned is kept in the save at settings + 0xF06.
 New Tama's lab friends live in all of its fields, in both areas.
 
+## Foods
+
+Every classic field has the foods of its own edition; the three planets are exactly as in Neon Planets.
+
+- **Hunting** gives the field's own eight finds. They count as New Tama's finds in the list of 18.
+- **Shop and cooking**: the field's four dishes stand in for New Tama's four. The other eight stay.
+- **Growing**: a kid of a field only cares about its field's three kinds of food, sorted as in its own edition.
+
+| field | first kind | second kind | third kind |
+|---|---|---|---|
+| Land | meat | plants | bugs |
+| Water | seafood | seaweed | plankton |
+| Sky | chicken | flowers | fruit |
+| Jade Forest | pork | bamboo and leaves | persimmon and pomegranate |
+| Tropical | tropical meat | fruit | bugs |
+| Glacier | frozen and canned meat | fish roe | beet and berries |
+
 ## Parts
 
 | path | what |
 |---|---|
 | `build.cjs`, `build.sh`, `src/cards.cjs` | the builder |
-| `src/entry.S`, `src/game.h`, `src/book.c`, `src/grow.c`, `src/expand.c` | the small program added to the game |
+| `src/entry.S`, `src/game.h`, `src/book.c`, `src/grow.c`, `src/expand.c`, `src/foods.c` | the small program added to the game |
 | `check.cjs` | compares every picture and movie in a built ROM with the originals |
 | `tests/` | logic tests (`*_test.py`) and simulator tests (`full.sh` runs all of those) |
 | `simulator/` | the test runner for the capybara emulator |

@@ -1,6 +1,6 @@
 from bench import *
 import itertools,random,sys
-NEW=Rom('/home/user/paradise-ultimate/out/t20.bin','GdN_t/ram_home.bin');OLD=Rom('roms/neon.bin','GdO_t/ram_home.bin')
+NEW=Rom('/home/user/paradise-ultimate/out/t22.bin','GdN_t/ram_home.bin');OLD=Rom('roms/neon.bin','GdO_t/ram_home.bin')
 for r in (NEW,OLD):
     for a in (0x10076f18,0x10076e90,0x100611b4,0x10093770,0x10006a70,0x10005bac,0x10093608,0x10000e0c): r.stub(a)
 KID=[2135,2157,2178,2002,2003,2004,2069,2091,2113]

@@ -27,11 +27,9 @@ static const u16 ADULT[6][16] = {
 static const u16 SECRET[6] = { 4066, 4067, 4068, 4090, 4112, 4134 }, FIRST[6] = { 4018, 4034, 4050, 4074, 4096, 4118 };
 /* pictures that Neon has: the planets; rice ball, water, sun, bamboo, hibiscus, snowflake */
 static const u16 ICON[PLACES] = { 1391, 1392, 1393, 1377, 1376, 1378, 1379, 1383, 1384 };
-/* New Tama's own foods (meat and carrots, seafood, chicken and corn) also count in its fields: for which of the three food lines */
-static const u8 EXTRA[6][3] = { { 0, 1, 2 }, { 1, 0, 2 }, { 1, 2, 0 }, { 0, 1, 2 }, { 0, 1, 2 }, { 0, 1, 2 } };
 
 /* number of the field (0-5) where the Tamagotchi lives, or -1 on one of the planets */
-static int field(void) { u32 p = PLACE; return PLANET == NEW_TAMA && p >= LAND && p < PLACES ? (int)p - LAND : -1; }
+int field(void) { u32 p = PLACE; return PLANET == NEW_TAMA && p >= LAND && p < PLACES ? (int)p - LAND : -1; }
 static int notes(u32 place) { int n = 0, all = HISTORY_N; for (int i = 0; i < all && i < NOTES; i++) if (HISTORY(i) == place) n++; return n; }
 
 /* the place with four notes, or NONE. Twelve notes without such a place cannot happen with three planets, but with nine
@@ -60,8 +58,7 @@ u32 food_line(void) {
   int f = field(), n[3], base = f < 0 ? 18 + 3 * PLANET : 3 * f, all = FOOD_N;
   n[0] = n[1] = n[2] = 0;
   for (int i = 0; i < all && i < 4; i++) {
-    u32 k = FOOD(i), line = k - base;
-    if (f >= 0 && k - 21 < 3) line = EXTRA[f][k - 21];
+    u32 line = FOOD(i) - base;
     if (line < 3) n[line]++;
   }
   return n[0] > n[1] && n[0] > n[2] ? 0 : n[1] > n[0] && n[1] > n[2] ? 1 : n[2] > n[0] && n[2] > n[1] ? 2 : ANY;
@@ -69,7 +66,7 @@ u32 food_line(void) {
 /* does a kid of this family NOT care about this kind of food (1-27)? */
 u32 food_rejected(u32 family, u32 kind) {
   if (family - 1 >= 6) return FN(0x1001EE20, u32, u32, u32)(family, kind);
-  return !(kind - 1 - 3 * (family - 1) < 3 || kind - 22 < 3);
+  return !(kind - 1 - 3 * (family - 1) < 3);
 }
 
 /* the planet of a family: the six fields belong to New Tama (the game itself sends them to the planet with the same row) */

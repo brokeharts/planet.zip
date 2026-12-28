@@ -2,7 +2,7 @@ from bench import *
 import random,collections
 random.seed(5)
 from tables import *
-NEW=Rom('/home/user/paradise-ultimate/out/t20.bin','GdN_t/ram_home.bin');OLD=Rom('roms/neon.bin','GdO_t/ram_home.bin')
+NEW=Rom('/home/user/paradise-ultimate/out/t22.bin','GdN_t/ram_home.bin');OLD=Rom('roms/neon.bin','GdO_t/ram_home.bin')
 sym={l.split()[1]:int(l.split()[0],16) for l in open('/home/user/paradise-ultimate/out/helper.sym')}
 bad=n=0
 def ck(ok,*a):
@@ -21,20 +21,20 @@ for t in range(1500):                                   # planets only: like the
     for r in (NEW,OLD):
         r.reset(pk(pl,pl,h,f)); w=r.call(0x100813CC); u=r.call(0x10081450); l=r.call(0x100814D4); r.call(0x1008187C); a.append((w if w<3 else None,u if u<3 else None,l,hist(r)[:r.b(0x131)]))
     ck(a[0]==a[1],'planets',h,f,pl,a)
-EX=[[0,1,2],[1,0,2],[1,2,0],[0,1,2],[0,1,2],[0,1,2]]
+EX=None
 for t in range(1500):                                   # nine places: like the rules
     k=random.sample(range(9),random.randrange(1,7)); h=[random.choice(k) for _ in range(random.randrange(0,13))]; f=[random.randrange(27) for _ in range(random.randrange(5))]; p=random.randrange(3,9)
     NEW.reset(pk(1,p,h,f)); w=NEW.call(0x100813CC); ck(w==model(h),'winner',h,w)
     c=[0]*3
     for x in f:
-        l=EX[p-3][x-21] if 21<=x<24 else x-3*(p-3)
+        l=x-3*(p-3)
         if 0<=l<3: c[l]+=1
     m=max(c); want=c.index(m) if m and c.count(m)==1 else 3; ck(NEW.call(0x100814D4)==want,'food',p,f)
     NEW.call(0x1008187C); ck(hist(NEW)==([x for x in h if x!=w]),'drop',h,hist(NEW))
 for fam in range(0,11):
     for kind in range(0,30):
         NEW.reset(pk(1,1)); OLD.reset(pk(1,1)); a=NEW.call(sym['food_rejected'],fam,kind)&255; o=OLD.call(0x1001EE20,fam,kind)&255
-        ck(a==(o if not 1<=fam<=6 else int(not(3*fam-2<=kind<=3*fam or 22<=kind<=24))),'reject',fam,kind,a)
+        ck(a==(o if not 1<=fam<=6 else int(not(3*fam-2<=kind<=3*fam))),'reject',fam,kind,a)
     for pl in range(3):
         NEW.reset(pk(pl,pl)); OLD.reset(pk(pl,pl))
         ck(NEW.call(sym['own_planet'],fam)==(1 if 1<=fam<=6 else OLD.call(0x10003CA0,fam)),'own',fam); ck(NEW.call(sym['friend_planet'],fam)==OLD.call(0x10003CA0,fam),'friend',fam)
