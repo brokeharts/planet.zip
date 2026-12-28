@@ -164,6 +164,27 @@ movie_length:                   @ r0: movie -> how many numbers it has
   sub sp,#8
   ldr r12,=0x10023A49
   bx r12
+@ the end of a routine that asks for the list of residents: r1 instead of PLANET's own list; keeps r0
+.global list_here
+.thumb_func
+list_here:
+  push {r0,lr}
+  ldr r1,=0x18000497            @ PLANET
+  ldrb r0,[r1]
+  bl list_shown
+  mov r1,r0
+  pop {r0,pc}
+@ r1: number of a downloaded Lab item (0-31) -> r0: its place in the flash. 0-3 are where the game had them,
+@ the others at the end of the chip: their old places are homes now (homes.c). Keeps r1.
+.global item_at
+.thumb_func
+item_at:
+  ldr r0,=0x60DAE000
+  cmp r1,#4
+  it hs
+  ldrhs r0,=0x60F6E000
+  add.w r0,r0,r1,lsl #14
+  bx lr
 .global start_trip
 .thumb_func
 start_trip:                     @ into the middle of map_cursor, with its stack

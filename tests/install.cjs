@@ -31,17 +31,17 @@ async function install(rom,flash,caps,limit){const{d,st}=device(flash,caps,limit
 (async()=>{const [,,romF,devF,outF]=process.argv,rom=new Uint8Array(fs.readFileSync(romF)),dev=new Uint8Array(fs.readFileSync(devF));
   const c=C.openRom(rom);console.log('ParaLab opens our ROM: edition',c.edition,'| edition page',F.edition(rom)?.id,'| archive checksum',u32(rom,C.ASSET_BASE+4)===C.arcChecksum(rom,C.ASSET_BASE,u32(rom,C.ASSET_BASE+8)),'| program seen in the free area:',F.appKind(rom),F.emuType(rom)||'none','| clean',F.isClean(rom),'| mylab',ParaLabMyLab.isMyLab(rom));
   const same=(a,b,x,y)=>{for(let i=x;i<y;i++)if(a[i]!==b[i])return i;return -1};
-  for(const [n,caps] of [['sector by sector',1],['fast',1|64|128]]){const fl=dev.slice(),t=Date.now();const {r,st,plan,ed}=await install(rom,fl,caps);
+  for(const [n,caps] of [['sector by sector',1],['fast',1|64|128]].filter((_,i)=>process.env.WAY===undefined||i==process.env.WAY)){const fl=dev.slice(),t=Date.now();const {r,st,plan,ed}=await install(rom,fl,caps);
     console.log(n,'| device',ed.name,'| sectors written',r.written,JSON.stringify(plan),'kept',r.kept,'notes',JSON.stringify(r.notes));
-    console.log('   game part = our ROM:',same(fl,rom,0,0xD85000),'| save part = device:',same(fl,dev,0xD85000,0xFF0000),'| start-up untouched:',same(fl,dev,0,0x11000),'(-1 = no difference) | rescue tool in place:',fl[0xFF0000]!==255, Date.now()-t,'ms');
+    console.log('   game part = our ROM:',same(fl,rom,0,0xD85000),'| save part = device:',same(fl,dev,0xD85000,0xF7E000),'| start-up untouched:',same(fl,dev,0,0x11000),'(-1 = no difference) | rescue tool in place:',fl[0xFF0000]!==255, Date.now()-t,'ms');
     if(caps===1)fs.writeFileSync(outF,fl);global.total=r.written;
     // pull the plug
     let bad=0,modes={};const many=+(process.env.CUTS??40);
     for(let k=0;k<many;k++){const f2=dev.slice(),lim=k<18?k:Math.floor(18+(r.written-18)*(k-18)/(many-18));try{await install(rom,f2,caps,lim);bad++;continue}catch(e){if(!(e instanceof Unplugged)){console.log('error',e.message||e.code);bad++;continue}}
       const s0=String.fromCharCode(...f2.subarray(0,8))==='SONIXDEV',tab=0xFF0000+0xE000,res=String.fromCharCode(...f2.subarray(tab,tab+8))==='SONIXDEV'&&FL.crc32(f2,0xFF0000,0xE000)===u32(f2,tab+0x24);
-      const old=same(f2,dev,0,0xFF0000)===-1,saves=same(f2,dev,0xD85000,0xFF0000)===-1;const ok=saves&&(s0?old:res);if(!ok){bad++;console.log('   cut at',lim,{s0,res,old,saves})}
+      const old=same(f2,dev,0,0xFF0000)===-1,saves=same(f2,dev,0xD85000,0xF7E000)===-1;const ok=saves&&(s0?old:res);if(!ok){bad++;console.log('   cut at',lim,{s0,res,old,saves})}
       const m=s0?'old game still whole':'starts the rescue tool';modes[m]=(modes[m]||0)+1;
       // and the repair: write again
-      const {r:r2}=await install(rom,f2,caps);if(same(f2,rom,0,0xD85000)!==-1||same(f2,dev,0xD85000,0xFF0000)!==-1){bad++;console.log('   repair failed at',lim)}}
+      const {r:r2}=await install(rom,f2,caps);if(same(f2,rom,0,0xD85000)!==-1||same(f2,dev,0xD85000,0xF7E000)!==-1){bad++;console.log('   repair failed at',lim)}}
     console.log('   plug pulled',many,'times:',JSON.stringify(modes),'| not recoverable:',bad)}
 })().catch(e=>{console.log('FAILED',e.code||'',e.stack);process.exit(1)});

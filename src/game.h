@@ -9,3 +9,4 @@ typedef unsigned char u8; typedef unsigned short u16; typedef unsigned int u32; 
 enum { NEW_TAMA = 1, LAND = 3, PLACES = 9 };
 extern int field(void);                                           /* number of the field that is home (0-5), or -1 on a planet */
 extern u32 place_shown(u32 planet);                               /* planet 0-2 -> place 0-8: what New Tama looks like now */
+extern u32 own_planet(u32 family);                               /* the planet of a family */

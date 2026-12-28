@@ -23,7 +23,7 @@ class Rom:
         u=s.u;u.reg_write(UC_ARM_REG_SP,0x18070000)
         for r,v in zip((UC_ARM_REG_R0,UC_ARM_REG_R1,UC_ARM_REG_R2,UC_ARM_REG_R3),args): u.reg_write(r,v&0xffffffff)
         u.reg_write(UC_ARM_REG_LR,0x10f00001)
-        u.emu_start(at|1,0x10f00000,count=3000000)
+        u.emu_start(at|1,0x10f00000,count=60000000)
         if u.reg_read(UC_ARM_REG_PC)&~1!=0x10f00000: raise Exception('no return %x'%u.reg_read(UC_ARM_REG_PC))
         return u.reg_read(UC_ARM_REG_R0)
     def b(s,a,n=1): return int.from_bytes(s.u.mem_read(0x18000294+a,n),'little')

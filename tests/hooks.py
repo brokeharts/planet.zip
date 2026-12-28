@@ -1,7 +1,7 @@
 # every changed instruction area in the game code: is lr saved there, and is r12 or a flag still needed after the call?
 import struct
 from capstone import *
-O=open('roms/neon.bin','rb').read();N=open('/home/user/paradise-ultimate/out/t24.bin','rb').read();md=Cs(CS_ARCH_ARM,CS_MODE_THUMB|CS_MODE_MCLASS);md.detail=False
+O=open('roms/neon.bin','rb').read();N=open('/home/user/paradise-ultimate/out/t25.bin','rb').read();md=Cs(CS_ARCH_ARM,CS_MODE_THUMB|CS_MODE_MCLASS);md.detail=False
 X=lambda o:o-0x11000+0x10000000
 diff=[o for o in range(0x11000,0xB8000,2) if O[o:o+2]!=N[o:o+2]]
 g=[];

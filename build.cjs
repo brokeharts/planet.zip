@@ -255,6 +255,7 @@ if (require.main === module) {
   const pinId = ix.length; ix.push(cd.length); cd.push(0x1007, 28, 22, addPic(picture(cards.pin(), 32, 32, 32)));
   if (process.env.CARDS) fs.writeFileSync(process.env.CARDS, Buffer.concat([Buffer.from(`P6 128 ${96 * drawn.length} 255\n`), Buffer.from(drawn.flat().flatMap(p => p || [255, 255, 255]))]));
   // ---- the kids and teens of the six fields: Neon has their names and numbers, but one stand-in picture for all; the Glacier edition has their pictures
+  const U16Row = (t, id) => { for (let o = 0; o < t.length; o += 30) if (u16(t, o) === id) return o; throw new Error('no character ' + id); };
   const N_FIGURES = nt[18].length / 216, YOUNG = [2002, 2003, 2004, 2069, 2091, 2113, ...[3005, 3070, 3092, 3114].flatMap((a, i) => Array.from({ length: i ? 4 : 12 }, (_, k) => a + k))];
   { const flags = new Map(), known = nt[12].length / 2, bitsN = i => i < known ? u16(nt[12], 2 * i) : flags.get(i) || 0, mine = new Map(), before = entries.length;
     addAnimations(nt, gt, YOUNG, i => {   // other pictures (shadows ...) are shared when their flags are the same too
@@ -270,6 +271,11 @@ if (require.main === module) {
   // new ones; the game itself reads these records from a copy with the real numbers (own_figure in entry.S)
   const figures = new Uint8Array(30 * YOUNG.length); YOUNG.forEach((id, i) => { for (let o = 0; o < nt[11].length; o += 30) if (u16(nt[11], o) === id) {
     if (u16(nt[11], o + 2) !== N_FIGURES + i) throw new Error('figure'); figures.set(nt[11].slice(o, o + 30), 30 * i); w16(nt[11], o + 2, 195 + i); } });
+  // ---- 36 more residents (src/homes.c): characters 60400-60435 with the figures 348-383, drawn like every resident: from the record in their home
+  { const F = 216, o = U16Row(nt[11], 60100), own = nt[11].slice(o, o + 30), more = [nt[11]], rows = [nt[18]], from = nt[18].slice(222 * F, 223 * F), have = nt[18].length / F;
+    if (u16(own, 2) !== 222 || own.some((v, i) => i > 3 && v) || have > 348) throw new Error('residents');
+    for (let k = 0; k < 36; k++) { const r = own.slice(); w16(r, 0, 60400 + k); w16(r, 2, 348 + k); more.push(r); }
+    for (let f = have; f < 384; f++) rows.push(from); const join1 = l => new Uint8Array(Buffer.concat(l)); nt[11] = join1(more); nt[18] = join1(rows); }
   if (cd.length > 65535) throw new Error('picture list full');
   nt[4] = bytes(ix); nt[5] = bytes(cd);
   if (process.env.REPACK !== '0') { const n = N.entries.length; let a = 0, b = 0; for (let i = 0; i < n; i++) { a += entries[i].length; entries[i] = repack(entries[i]); b += entries[i].length; } console.log('Neon pictures repacked', a >> 10, '->', b >> 10, 'KB'); }
@@ -332,7 +338,7 @@ if (require.main === module) {
   swap(0x1004EB14, '51a830f81100', '00bf00bf00bf'); bl(rom, 0x1004EB16, sym.partner_line);
   calls('teen_table', 0x10093612, 0x10010934); calls('adult_table', 0x10093612, 0x10010B04); calls('friend_planet', 0x10003CA0, 0x1001099C, 0x10010B46, 0x10010C02, 0x1003D66A);
   calls('shell_planet', 0x1002B69C, 0x10010C30); calls('secret_teen', 0x1000B5D8, 0x10010C5E); expect(rom, 0x10010C72, '41f23c00'); bl(rom, 0x10010C72, sym.secret_adult); calls('mark_adult', 0x10068414, 0x10010CD6);
-  calls('food_check', 0x1001EE20, 0x10010EDA); calls('home_planet', 0x10003CA0, 0x100101AE); calls('own_planet', 0x10003CA0, 0x1004E7D2, 0x1004F77A, 0x1008B9D4, 0x1008E8B6); calls('own_group', 0x10003C28, 0x1004E7E8, 0x1004F790, 0x1008B85E, 0x1008B9EC);
+  calls('food_check', 0x1001EE20, 0x10010EDA); calls('home_planet', 0x10003CA0, 0x100101AE); calls('own_place', 0x10003CA0, 0x1004E7D2, 0x1004F77A, 0x1008B9D4, 0x1008E8B6); calls('own_group', 0x10003C28, 0x1004E7E8, 0x1004F790, 0x1008B85E, 0x1008B9EC);
   // ---- the foods of every field (src/foods.c)
   calls('on_shelf', 0x1007D268, 0x1001FAE8);
   for (const a of [0x1003136A, 0x1004C008, 0x1004C078, 0x1004C18C, 0x1004C252, 0x1006E76A]) { swap(a, '44f21460c1f20900', '00bf00bf00bf00bf'); bl(rom, a, sym.recipes_at); }
@@ -345,6 +351,21 @@ if (require.main === module) {
   for (const [a, was, now] of [[0x10031D0E, '0228', '0528'], [0x100474B2, '0228', '0528'], [0x100474D8, '0328', '0628'], [0x1004CC2C, '0128', '0428'], [0x1004CD7A, '0228', '0528'], [0x1004CDA0, '0328', '0628'], [0x1004CE8C, '0228', '0528'], [0x1004CEAC, '0128', '0428'],
     [0x1004CED4, '0328', '0628'], [0x1004CF20, '0328', '0628'], [0x1004CF68, '0128', '0428'], [0x1004CFA2, '0220', '0520'], [0x1004CFF0, '0220', '0520'], [0x1004D850, '0228', '0528'], [0x1004D88E, '0328', '0628']]) swap(a, was, now);
   { const p = fl(0x10095720); if ([0, 4, 8].some(o => u32(rom, p + o) !== 10000)) throw new Error('prices'); const prices = new Uint8Array(24); for (let i = 0; i < 6; i++) w32(prices, 4 * i, 10000); const to = put(prices); for (const a of [0x1004CE26, 0x1004D03C, 0x1004D7BA]) setAddr(rom, a, 0x10095720, to); }   // the same price as in every edition
+  // ---- residents of the fields (src/homes.c): eight functions take the place of the game's own
+  for (const l of fs.readFileSync(path.join(__dirname, 'out/at.txt'), 'utf8').trim().split('\n')) { const [n, a, room] = l.split(' '), was = { latest: '80b584b0', count: '85b08df8', id: '82b08df8', move_in: '80b584b0', check: '80b586b0', address: '80b582b0', size: '80b582b0', figure: '82b0adf8' }[n], b = new Uint8Array(fs.readFileSync(path.join(__dirname, 'out/at.' + n + '.bin')));
+    expect(rom, +a, was); if (!b.length || b.length > +room) throw new Error('length of ' + n); rom.set(b, fl(+a)); }
+  calls('homes_all', 0x10019A7C, 0x10011876);
+  swap(0x10019B5E, '9df94f1040f29420c1f6000000eb810000f50270', '9df94f0000bf00bf00bf00bf00bf00bf00bf00bf'); bl(rom, 0x10019B62, sym.list_shown); swap(0x10042BE6, '01f50271', '00bf00bf'); bl(rom, 0x10042BE6, sym.list_here);
+  for (const a of [0x1001772E, 0x100179D6, 0x10017AD4]) { swap(a, '00ebc100', '00bf00bf'); bl(rom, a, sym.home_here); }
+  // a drawn resident carries the number of its home in six bits, next to a byte with one flag: the seventh bit of our numbers goes behind that flag
+  // (ldrb/and #3/strb -> ldrh/bic #0x2fc/strh when it is written, ldrb -> ldrh when it is read; the flag is taken out in 0x100196FC)
+  for (const a of [0x100004EE, 0x10008078, 0x1002EBF6, 0x1002EDD0, 0x1002EEE6, 0x1002EFF6, 0x1006A952, 0x1007E75C]) { swap(a, '887d00f0030040ea82008875', 'c88a20f43f7040ea8200c882'); }
+  swap(0x100004FE, '807d8108', 'c08a8108'); swap(0x10007AB6, '807d8108', 'c08a8108'); swap(0x10019702, '8df807109df80700', '21f040008df80700');
+  // ---- downloaded Lab items: 32 instead of 40, all but the first four at the end of the chip
+  { const base = '4ef20000c6f2da00'; for (const a of [0x10000C5C, 0x10000D2E, 0x100034CC, 0x1000366C, 0x10071DD8, 0x1008866E]) { swap(a, base + '00eb8130', '00bf00bf00bf00bf00bf00bf'); bl(rom, a, sym.item_at); }
+    for (const a of [0x1000341C, 0x10003438]) { swap(a, base + '00eb8132', '00bf00bf024600bf00bf00bf'); bl(rom, a, sym.item_at); }
+    swap(0x10003454, base + '019000eb8130', '00bf00bf019000bf00bf00bf00bf'); bl(rom, 0x10003454, sym.item_at); for (const a of [0x10003470, 0x10003482]) swap(a, '00eb8130', '00bf00bf');
+    for (const a of [0x10000B46, 0x10000B9C, 0x10000BEE, 0x10000C48, 0x10003404]) swap(a, '2728', '1f28'); swap(0x10003630, '2828', '2028'); swap(0x10000CAA, '2729', '1f29'); if (outParts.length) throw new Error('pictures where the Lab items go'); }
   // ---- the self test (src/tester.c) in place of the developer's screen 21: more memory, its buttons, its drawing, and home instead of the developer's menu
   swap(0x1000F074, '2420', '3820'); calls('test_step', 0x100779E0, 0x100779CC); { const o = fl(0x100967B8); if (u32(rom, o) !== 0x1000EF61) throw new Error('screen 21'); w32(rom, o, sym.test_draw | 1); };
   { const [T, S] = [[[0x11000, 0xBFFF0], [0xC0000, 0xD85000]], []]; for (const [a, b] of T) { let h = 0; for (let p = a; p < b; p += 4) h = Math.imul(h ^ u32(rom, p), 0x01000193) >>> 0; S.push(h); } S.forEach((h, i) => w32(rom, 0xBFFF0 + 4 * i, h)); }
