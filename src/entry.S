@@ -56,6 +56,16 @@ find_text:                      @ +96: the game's search for a text (r0, languag
   sub sp,#0x10
   ldr r12,=0x10064EDD
   bx r12
+.global kid_line, partner_line
+.thumb_func
+kid_line:                       @ r1: place -> r0: kid
+  mov r0,r1
+  b.w kid_of
+.thumb_func
+partner_line:                   @ r1: planet; the game's table is at sp+0x144
+  mov r0,r1
+  add r1,sp,#0x144
+  b.w first_partner
 .global start_trip
 .thumb_func
 start_trip:                     @ into the middle of map_cursor, with its stack

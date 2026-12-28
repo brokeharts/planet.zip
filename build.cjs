@@ -62,6 +62,30 @@ function setAddr(rom, at, old, val) {
   if ((u16(rom, o) & 0xFBF0) !== 0xF240 || ((dec(t) << 16 | dec(o)) >>> 0) !== old) throw new Error('unexpected code at ' + at.toString(16));
   enc(o, val & 65535); enc(t, val >>> 16);
 }
+/**
+ * Adds the animations of some characters from another ROM and gives them to the same characters here.
+ * Tables of the character file: 11 characters (30 bytes each: number, animation, ...), 12 flags per picture, 15 layers, 16 where each layer starts,
+ * 17 frame sounds (all empty), 18 frames: 54 per animation, each "first layer, number of layers". A layer's last word is its picture.
+ */
+function addAnimations(to, from, ids, sprite) {
+  const F = 54 * 4, row = (t, id) => { for (let o = 0; o < t[11].length; o += 30) if (u16(t[11], o) === id) return o; throw new Error('no character ' + id); };
+  let layerWords = to[15].length / 2, layers = to[16].length / 4 - 1, next = to[18].length / F, used = 0; const L = [to[15]], O = [to[16].slice(0, -4)], R = [to[18]], seen = new Map();
+  if (!Number.isInteger(next) || from[17].some(Boolean) || to[17].some(Boolean)) throw new Error('unknown animation tables');
+  for (const id of ids) {
+    const a = row(from, id), b = row(to, id), frames = from[18].slice(u16(from[11], a + 2) * F, (u16(from[11], a + 2) + 1) * F); if (frames.length !== F || u16(from[11], a + 6) !== u16(to[11], b + 6) || u16(from[11], a + 14) !== u16(to[11], b + 14)) throw new Error('character ' + id);
+    for (let o = 0; o < F; o += 4) {
+      const first = u16(frames, o), n = u16(frames, o + 2); if (first === 0xFFFF && !n) continue; if (!n) throw new Error('empty frame'); used++;
+      const k = first + ':' + n; if (!seen.has(k)) { seen.set(k, layers); for (let i = first; i < first + n; i++) {
+        const w = from[15].slice(u32(from[16], 4 * i) * 2, u32(from[16], 4 * i + 4) * 2), m = u16(w, 0); if (w.length < 4 || m & 0xF800 || !(m & 0x400)) throw new Error('unknown layer'); w16(w, w.length - 2, sprite(u16(w, w.length - 2)));
+        const s = new Uint8Array(4); w32(s, 0, layerWords); O.push(s); L.push(w); layerWords += w.length / 2; layers++; } }
+      w16(frames, o, seen.get(k));
+    }
+    R.push(frames); w16(to[11], b + 2, next++);
+  }
+  if (layers >= 0xFFFF) throw new Error('too many layers');
+  const cat = p => { const o = new Uint8Array(p.reduce((n, x) => n + x.length, 0)); let at = 0; for (const x of p) { o.set(x, at); at += x.length; } return o; }, end = new Uint8Array(4); w32(end, 0, layerWords);
+  to[15] = cat(L); to[16] = cat([...O, end]); to[17] = cat([to[17], new Uint8Array(4 * used)]); to[18] = cat(R);
+}
 /** bl from `at` to `to` (both XIP). */
 function bl(rom, at, to) { const v = to - at - 4, S = v < 0 ? 1 : 0, j = n => ~((v >> n & 1) ^ S) & 1; w16(rom, fl(at), 0xF000 | S << 10 | v >> 12 & 0x3FF); w16(rom, fl(at) + 2, 0xD000 | j(23) << 13 | j(22) << 11 | v >> 1 & 0x7FF); }
 const expect = (rom, at, hex) => { if (Buffer.from(rom.slice(fl(at), fl(at) + hex.length / 2)).toString('hex') !== hex) throw new Error('unexpected program at ' + at.toString(16)); };
@@ -169,6 +193,18 @@ if (require.main === module) {
   const drawn = shots.map(([R, i, , focus]) => cards.card(photo(R.entries[i]), focus)), cardIds = drawn.map(p => addPic(picture(p, 128, 96, 32)));
   const pinId = ix.length; ix.push(cd.length); cd.push(0x1007, 28, 22, addPic(picture(cards.pin(), 32, 32, 32)));
   if (process.env.CARDS) fs.writeFileSync(process.env.CARDS, Buffer.concat([Buffer.from(`P6 128 ${96 * drawn.length} 255\n`), Buffer.from(drawn.flat().flatMap(p => p || [255, 255, 255]))]));
+  // ---- the kids and teens of the six fields: Neon has their names and numbers, but one stand-in picture for all; the Glacier edition has their pictures
+  const YOUNG = [2002, 2003, 2004, 2069, 2091, 2113, ...[3005, 3070, 3092, 3114].flatMap((a, i) => Array.from({ length: i ? 4 : 12 }, (_, k) => a + k))];
+  { const flags = new Map(), known = nt[12].length / 2, bitsN = i => i < known ? u16(nt[12], 2 * i) : flags.get(i) || 0, mine = new Map(), before = entries.length;
+    addAnimations(nt, gt, YOUNG, i => {   // other pictures (shadows ...) are shared when their flags are the same too
+      if (mine.has(i)) return mine.get(i);
+      // body, eyes, mouth and the same three small: always six neighbours, the game finds the (inherited) eyes by counting from the body
+      const body = k => { const h = C.spriteHeader(G.entries[k]); return h.sw === 64 && h.sh === 64 && h.numSprites === 20; }; let b = i; while (b > i - 6 && !body(b)) b--;
+      if (body(b) && i - b < 6) { for (let k = 0; k < 6; k++) { const e = repack(G.entries[b + k]); mine.set(b + k, entries.push(e) - 1); flags.set(entries.length - 1, u16(gt[12], 2 * (b + k))); sizes['glacier rom'] += e.length; } return mine.get(i); }
+      const bits = 2 * i < gt[12].length ? u16(gt[12], 2 * i) : 0; let v = ig.sprite(i);
+      if (bitsN(v) !== bits) { if (v < before || flags.has(v)) { const e = entries[v]; v = entries.push(e) - 1; sizes['glacier rom'] += e.length; } flags.set(v, bits); } else if (v >= before && !flags.has(v)) flags.set(v, bits);
+      mine.set(i, v); return v; });
+    const all = new Uint8Array(2 * entries.length); all.set(nt[12]); for (const [i, b] of flags) w16(all, 2 * i, b); nt[12] = all; console.log('kids and teens:', YOUNG.length, 'characters,', entries.length - before, 'new pictures'); }
   if (cd.length > 65535) throw new Error('picture list full');
   nt[4] = bytes(ix); nt[5] = bytes(cd);
   if (process.env.REPACK !== '0') { const n = N.entries.length; let a = 0, b = 0; for (let i = 0; i < n; i++) { a += entries[i].length; entries[i] = repack(entries[i]); b += entries[i].length; } console.log('Neon pictures repacked', a >> 10, '->', b >> 10, 'KB'); }
@@ -190,7 +226,7 @@ if (require.main === module) {
   for (const [n, [a, , refs]] of Object.entries(LISTS)) { const to = put(bytes(list[n].flat())); if (n === 'bg') bgList = to; for (const r of refs) setAddr(rom, r, a, to); }
   for (const a of PLACE_READS) { const o = fl(a) + 2; if ((u16(rom, o) & 0xFFF) !== RAM) throw new Error('unexpected planet read'); w16(rom, o, u16(rom, o) & 0xF000 | PLACE); }
   at = (at + 15) & ~15; require('child_process').execFileSync('sh', [path.join(__dirname, 'build.sh'), '0x' + xip(at).toString(16)]);
-  const prog = new Uint8Array(fs.readFileSync(path.join(__dirname, 'out/helper.bin'))), slots = parseInt(fs.readFileSync(path.join(__dirname, 'out/helper.data'), 'utf8'), 16) - xip(at);
+  const prog = new Uint8Array(fs.readFileSync(path.join(__dirname, 'out/helper.bin'))), sym = Object.fromEntries(fs.readFileSync(path.join(__dirname, 'out/helper.sym'), 'utf8').trim().split('\n').map(l => l.split(' ')).map(([a, n]) => [n, parseInt(a, 16)])), slots = sym.data - xip(at);
   const help = xip(at), progAt = at; put(prog);
   const items = put(bytes(cardIds.flatMap((_, i) => [0x7F00 + i, 0, 0, 0]))), records = put(bytes(cardIds.flatMap((e, i) => { const r = Array(23).fill(0); r[0] = 0x7F00 + i; r[1] = shots[i][2]; r[3] = e; r[11] = 8; return r; })));
   const text = (t, i) => { const o = 2 * (u16(t.b, 0) + 2), p = 2 * u16(t.b, 2 * i); if (p < o) throw new Error('text'); let q = p; while (u16(t.b, q)) q += 2; return t.b.slice(p, q + 2); };
@@ -205,6 +241,19 @@ if (require.main === module) {
   expect(rom, 0x1000B6A0, '81b08df8'); jump(0x1000B6A0, 40); // jump: every lookup of a scenery
   expect(rom, 0x10011C9C, '81f80302'); bl(rom, 0x10011C9C, help);
   expect(rom, 0x100139A8, '40f29420c1f60000'); bl(rom, 0x100139A8, help + 12); rom.set([0, 0xBF, 0, 0xBF], fl(0x100139AC));
+  // ---- growing up (src/grow.c)
+  const jumpTo = (a, hex, n) => { expect(rom, a, hex); jump(a, sym[n] - help); }, calls = (n, old, ...as) => { for (const a of as) { const was = rom.slice(fl(a), fl(a) + 4); bl(rom, a, old); if (was.some((v, i) => v !== rom[fl(a) + i])) throw new Error('unexpected call at ' + a.toString(16)); bl(rom, a, sym[n]); } };
+  const swap = (a, hex, now) => { expect(rom, a, hex); if (now.length !== hex.length) throw new Error('length'); rom.set(Buffer.from(now, 'hex'), fl(a)); };
+  for (const a of [0x10014A3E, 0x10014ABE, 0x10014AF8, 0x10014DC2, 0x10071FD2]) { const o = fl(a) + 2; if ((u16(rom, o) & 0xFFF) !== RAM) throw new Error('unexpected planet read'); w16(rom, o, u16(rom, o) & 0xF000 | PLACE); } // the notes: place, not planet
+  jumpTo(0x100813CC, '80b590b0', 'winner'); jumpTo(0x10081450, '80b590b0', 'winner'); jumpTo(0x1008187C, '80b586b0', 'drop_winner'); jumpTo(0x100814D4, '80b5a0b0', 'food_line'); jumpTo(0x1000B638, '81b08df8', 'place_icon');
+  jumpTo(0x10017140, '83b08df8', 'neighbours'); jumpTo(0x1001722C, '83b08df8', 'neighbour'); // no neighbours in the fields
+  swap(0x10010756, '0328', '0928'); swap(0x10014C4C, '0328', '0928'); swap(0x1003CEBA, '0328', '0928'); // "no winner" is 9 now
+  swap(0x100107C4, '3d993ba830f81100', '3d9900bf00bf00bf'); bl(rom, 0x100107C8, sym.kid_line);   // baby -> kid
+  swap(0x10067A9A, '0ca830f81100', '00bf00bf00bf'); bl(rom, 0x10067A9C, sym.kid_line);           // kid -> another place's kid
+  swap(0x1004EB14, '51a830f81100', '00bf00bf00bf'); bl(rom, 0x1004EB16, sym.partner_line);
+  calls('teen_table', 0x10093612, 0x10010934); calls('adult_table', 0x10093612, 0x10010B04); calls('friend_planet', 0x10003CA0, 0x1001099C, 0x10010B46, 0x10010C02, 0x1003D66A);
+  calls('shell_planet', 0x1002B69C, 0x10010C30); calls('secret_teen', 0x1000B5D8, 0x10010C5E); expect(rom, 0x10010C72, '41f23c00'); bl(rom, 0x10010C72, sym.secret_adult); calls('mark_adult', 0x10068414, 0x10010CD6);
+  calls('food_rejected', 0x1001EE20, 0x10010EDA); calls('home_planet', 0x10003CA0, 0x100101AE); calls('own_planet', 0x10003CA0, 0x1004E7D2, 0x1004F77A, 0x1008B9D4, 0x1008E8B6); calls('own_group', 0x10003C28, 0x1004E7E8, 0x1004F790, 0x1008B85E, 0x1008B9EC);
   fs.writeFileSync(process.argv[2], rom);
   console.log('new pictures', JSON.stringify(sizes), 'bytes; helper data to', at.toString(16), '; assets end', built.assetEnd.toString(16), 'free after', built.free >> 10, 'KB');
 }

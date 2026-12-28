@@ -2,8 +2,7 @@
  * On the galaxy map (Galaxy > PLANET) choosing New Tama opens a picker with New Tama itself and the six classic fields.
  * It is the game's own picker, the one that TRAVEL uses: same card, name strip, arrows, sliding, fades and sounds.
  * A or the dial: next. B or dial push: go. C: back to the map. The trip itself, and Cosmic and Tama, stay the game's own. */
-typedef unsigned char u8; typedef unsigned short u16; typedef unsigned int u32; typedef int s32; typedef short s16;
-#define FN(at, ret, ...) ((ret(*)(__VA_ARGS__))((at) | 1))
+#include "game.h"
 #define released  FN(0x10006328, int, int)                       /* buttons: 1 A, 2 B, 4 C, 8 dial pushed */
 #define sound     FN(0x10025918, void, int)
 #define fade      FN(0x1007AE38, void, int, int, int, int, int)
@@ -19,13 +18,9 @@ typedef unsigned char u8; typedef unsigned short u16; typedef unsigned int u32; 
 #define finished  FN(0x1002D5AC, int, void *, s16 *)             /* true after B or C; the number, or -1 for C */
 #define map_cursor FN(0x1000AB38, int, void *, int)              /* the map's own buttons */
 #define save      FN(0x10093770, void, int)                      /* the game's own autosave, as it does when a menu opens */
-#define SETTINGS  ((volatile u8 *)0x18000294)
-#define PLANET    SETTINGS[0x203]
-#define PLACE     SETTINGS[0xF04]
-#define CHOSEN    SETTINGS[0xF05]                                /* picked, until the game changes the planet */
 #define ON_MAP    ((*(volatile u16 *)0x1800136C | 1) == 0x8B)    /* screens 0x8A, the galaxy map, and 0x8B, the arrival */
 #define SCREEN    (*(u8 **)0x18013968)
-enum { FIELDS = 7, ID_PIN = 0x59F, NEW_TAMA = 1, WAIT = 0x3332 };
+enum { FIELDS = 7, ID_PIN = 0x59F, WAIT = 0x3332 };
 extern const struct { u32 sceneries; const u32 *items; u32 pin; } data;   /* filled by the builder */
 extern int start_trip(void *obj);                                /* the part of map_cursor behind "B was pressed" */
 
@@ -77,12 +72,15 @@ void map_update(void *layer, void *time) { update(layer, time); if (BOOK->layer)
 void map_draw(void *layer) { render(BOOK->layer ? BOOK->layer : layer); }
 void map_end(void *layer) { if (BOOK->layer) { destroy(BOOK->layer); BOOK->layer = 0; } destroy(layer); }
 
-/* the game sets the planet: the place follows. The same planet again without the picker: the place stays. */
+/* the game sets the planet: the place follows. New Tama again without the picker (or an egg of a field's own family, see
+ * home_planet): the place stays. The clocks "seconds spent here" that decide about growing start again in every new place,
+ * as the game does it for planets. */
 void set_planet(u32 planet) {
-  u32 chosen = CHOSEN, was = PLANET;
+  u32 chosen = CHOSEN, was = PLACE;
   PLANET = planet; CHOSEN = 0;
   if (planet == NEW_TAMA && chosen && ON_MAP) { PLACE = chosen; save(1); }
-  else if (planet != was) PLACE = planet;
+  else if (planet != NEW_TAMA || was < LAND || was >= PLACES) PLACE = planet;
+  if (PLACE != was) for (int i = 0x15E; i < 0x164; i++) SETTINGS[i] = 0;
 }
 
 /* after the save was loaded: 3-8 only belong to New Tama, anything else becomes the planet */
@@ -92,7 +90,7 @@ void check_place(void) {
 }
 
 /* the game's one lookup of a place's scenery (planet, close view). New Tama looks like the field chosen for this trip,
- * otherwise like the field that is home. As in the original only a baby moves (UFO); older ones look around and go home. */
+ * otherwise like the field that is home. As in the original, babies and kids move (UFO); teens and adults look around and go home. */
 u32 scenery(u32 planet, u32 view) {
   if (!ON_MAP) CHOSEN = 0;
   if ((u8)planet == NEW_TAMA) {
