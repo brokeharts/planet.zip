@@ -21,7 +21,7 @@ class F(Rom):
     def lists2(s): return s.lists(0xfa8,20)+s.lists(0xe04,4)
     def rec(s,a): b=bytes(s.u.mem_read(a,0x4000));return b[:used(b)]
 CLEAR={a:0 for a in list(range(0x208,0x218))+list(range(0xe00,0xed0))+list(range(0xfa0,0xffc))}
-OLD='roms/neon.bin';NEW='/home/user/paradise-ultimate/out/t28.bin'
+OLD='roms/neon.bin';NEW='/home/user/paradise-ultimate/out/t30.bin'
 RAMO,RAMN='GdO_t/ram_home.bin','Gra_t/ram_r.bin'
 def place(m,p): 
     m.u.mem_write(0x18000294+0x203,bytes([1 if p>2 else p]));m.u.mem_write(0x18000294+0xf04,bytes([p]))

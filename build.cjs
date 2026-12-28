@@ -253,6 +253,16 @@ if (require.main === module) {
   const G0 = C.openRom(load('glacier')), shots = [[N, 1333, 0x17, [.4, .4]], [W, 685, 0x3F, [.3, .42]], [W, 692, 0x40, [.5, .5]], [W, 699, 0x41, [.75, .35]], [G0, 1120, 0x7F00, [.45, .4]], [G0, 1134, 0x7F01, [.55, .25]], [G0, 1148, 0x4A, [.62, .4]]];
   const drawn = shots.map(([R, i, , focus]) => cards.card(photo(R.entries[i]), focus)), cardIds = drawn.map(p => addPic(picture(p, 128, 96, 32)));
   // the Tama File: small planet and background of each field, from the Glacier edition
+  // ---- six more cups for the missions of the fields, 23-28: the game's cup 20 with other digits and the colours of others (its picture 0xA5 is cup 1)
+  const cups = Array.from({ length: 6 }, (_, k) => {
+    const cup = n => C.spriteDecode(N.entries[0xA4 + n]).cells[0], out = cup(20).slice(), pix = [], one = cup(k + 3), two = cup(22), F = 15;
+    for (let y = 15; y < 21; y++) for (let x = 11; x < 20; x++) out[32 * y + x] = F;
+    for (let y = 15; y < 21; y++) for (let x = 0; x < 4; x++) { if (two[32 * y + 11 + x] === 1) out[32 * y + 11 + x] = 1; if (one[32 * y + 14 + x] === 1) out[32 * y + 16 + x] = 1; }
+    for (let i = 0; i < 1024; i += 2) pix.push(out[i] | out[i + 1] << 4);
+    const from = N.entries[0xA4 + 20], h = C.spriteHeader(from); if (h.numSprites !== 1 || h.sw !== 32 || h.sh !== 32 || h.bpp !== 2 || h.pixOffset !== 88 || pix.length !== 512) throw new Error('cup');
+    const cell = lzBest(Uint8Array.from(pix)).map(v => v ^ 0x53), e = new Uint8Array((96 + cell.length + 3) & ~3); e.set(from.slice(0, 96)); e.set(N.entries[0xA4 + [3, 20, 19, 5, 21, 18][k]].slice(24, 88), 24); e.set(cell, 96); w32(e, 0, e.length); w32(e, 88, 8); w32(e, 92, cell.length);
+    const back = C.spriteDecode(e).cells[0]; if (back.some((v, i) => v !== out[i])) throw new Error('cup drawing'); return addPic(e);
+  });
   const filePics = [[0x90, 0xB7], [0x91, 0xB8], [0x92, 0xB9], [0x93, 0xBA], [0xC4, 0xC6], [0xC5, 0xC7]].map(r => r.map((i, k) => { const h = C.spriteHeader(G0.entries[i]); if (h.iw * h.sw !== [32, 128][k] || h.numSprites !== [1, 4][k]) throw new Error('Tama File picture'); return addPic(G0.entries[i]); }));
   const pinId = ix.length; ix.push(cd.length); cd.push(0x1007, 28, 22, addPic(picture(cards.pin(), 32, 32, 32)));
   if (process.env.CARDS) fs.writeFileSync(process.env.CARDS, Buffer.concat([Buffer.from(`P6 128 ${96 * drawn.length} 255\n`), Buffer.from(drawn.flat().flatMap(p => p || [255, 255, 255]))]));
@@ -283,8 +293,10 @@ if (require.main === module) {
   if (process.env.REPACK !== '0') { const n = N.entries.length; let a = 0, b = 0; for (let i = 0; i < n; i++) { a += entries[i].length; entries[i] = repack(entries[i]); b += entries[i].length; } console.log('Neon pictures repacked', a >> 10, '->', b >> 10, 'KB'); }
   // ---- the same picture twice: the earlier one keeps its header and points to the drawing of the last one
   // (never a character's picture: the game copies whole faces into the save, by the length in the header)
-  { const last = new Map(), id = e => crypto.createHash('sha1').update(e).digest('hex'); let n = 0, saved = 0; entries.forEach((e, i) => last.set(id(e), i));
-    entries.forEach((e, i) => { const a = last.get(id(e)), h = C.spriteHeader(e); if (a === i || !(h.flags & 8) || ofCharacter(entries, i) || links.some(l => l.includes(i) || l.includes(a) && l[1] !== a)) return;
+  // (and never an item's: ParaLab's menu copies one picture from the ROM and cannot follow)
+  { const items = new Set(); if (nt[10].length % 46) throw new Error('item table'); for (let o = 0; o < nt[10].length; o += 46) { items.add(u16(nt[10], o + 4)); }
+    const last = new Map(), id = e => crypto.createHash('sha1').update(e).digest('hex'); let n = 0, saved = 0; entries.forEach((e, i) => last.set(id(e), i));
+    entries.forEach((e, i) => { const a = last.get(id(e)), h = C.spriteHeader(e); if (a === i || !(h.flags & 8) || ofCharacter(entries, i) || items.has(i) || links.some(l => l.includes(i) || l.includes(a) && l[1] !== a)) return;
       const head = h.pixOffset + 8 * h.numSprites, s = e.slice(0, head); w32(s, 0, head); links.push([i, a]); entries[i] = s; n++; saved += e.length - head; });
     console.log('double pictures:', n, 'share a drawing,', saved >> 10, 'KB saved'); }
   // ---- big scenery cells that do not fit go to the empty area at the end of the chip; the picture keeps its table
@@ -313,10 +325,19 @@ if (require.main === module) {
   const items = put(bytes(cardIds.flatMap((_, i) => [0x7F00 + i, 0, 0, 0]))), records = put(bytes(cardIds.flatMap((e, i) => { const r = Array(23).fill(0); r[0] = 0x7F00 + i; r[1] = shots[i][2]; r[3] = e; r[11] = 8; return r; })));
   const text = (t, i) => { const o = 2 * (u16(t.b, 0) + 2), p = 2 * u16(t.b, 2 * i); if (p < o) throw new Error('text'); let q = p; while (u16(t.b, q)) q += 2; return t.b.slice(p, q + 2); };
   const jade = C.textTablesOf(load('glacier')).tabs; if (C.textGet(load('glacier'), 0x10) !== 'FOREST' || C.textGet(load('glacier'), 0x0E) !== 'TROPICAL' || C.textGet(load('neon'), 0x4B) !== 'ICE' || C.textGet(load('neon'), 0x40) !== 'LAND') throw new Error('unexpected texts');
-  const nameList = new Uint8Array(4 * 2 * jade.length); jade.forEach((t, l) => [0x10, 0x0E].forEach((i, k) => w32(nameList, 4 * (2 * l + k), put(text(t, i)))));
+  const nameList = new Uint8Array(4 * 8 * jade.length), old = C.textTablesOf(load('water')).tabs;
+  if (old.length !== jade.length || [[old, 183, 'LAND'], [old, 184, 'WATER'], [old, 185, 'SKY'], [jade, 190, 'FOREST'], [jade, 188, 'TROPICAL'], [jade, 189, 'ICE']].some(([t, i, w]) => !C.textGet(load(t === old ? 'water' : 'glacier'), i).endsWith(w))) throw new Error('mission texts');
+  // their strings go where the missions' program of the game is not used any more (see the 28 missions below)
+  const spare = [[0x10026020 + fs.statSync(path.join(__dirname, 'out/at.mission_check.bin')).size, 0x100263FE], [0x10049A9E, 0x10049EE8], [0x1004A334, 0x1004A77C], [0x100496C6, 0x1004976E], [0x1001FA04, 0x1001FA7C], [0x1005C2B6, 0x1005C33C], [0x1005B610, 0x1005B690]].map(([a, b]) => [(a + 3) & ~3, b]), strings = [];
+  const tuck = t => { const same = strings.find(s => Buffer.compare(s[1], t) === 0); if (same) return same[0]; const z = spare.find(z => z[1] - z[0] >= t.length); if (!z) return put(t); const a = z[0]; strings.push([a, t]); z[0] = (a + t.length + 3) & ~3; return a; };
+  const mission = new Uint8Array(28 * 10), nameAt = tuck(nameList), missionAt = tuck(mission);   // filled in below, written at the end
+  jade.forEach((t, l) => [[t, 0x10], [t, 0x0E], [old[l], 183], [old[l], 184], [old[l], 185], [t, 190], [t, 188], [t, 189]].forEach(([from, i], k) => w32(nameList, 4 * (8 * l + k), (k < 2 ? put : tuck)(text(from, i)))));
+  // the missions: goal, text, points, cup (src/missions.c)
+  const M = k => fl([0x10095D24, 0x100A6C78, 0x10095D7C][k]); if (u32(rom, M(0)) !== 500 || u32(rom, M(0) + 84) !== 16 || u16(rom, M(1) + 42) !== 0xC5 || u16(rom, M(2) + 42) !== 1000) throw new Error('missions');
+  for (let i = 0; i < 28; i++) { const o = i < 22; w32(mission, 4 * i, o ? u32(rom, M(0) + 4 * i) : 16); w16(mission, 112 + 2 * i, o ? u16(rom, M(1) + 2 * i) : 0x7F02 + i - 22); w16(mission, 168 + 2 * i, o ? u16(rom, M(2) + 2 * i) : 1000); w16(mission, 224 + 2 * i, o ? 0xA5 + i : cups[i - 22]); }
   if (store.first !== 3240) throw new Error('number of movies');   // also in entry.S
   let m0 = at; const starts = new Uint8Array(4 * store.made.length + 4); store.made.forEach((w, i) => { w32(starts, 4 * i, put(bytes(w))); }); w32(starts, 4 * store.made.length, xip(at)); console.log('movies', at - m0, 'bytes');
-  [bgList, items, pinId, records, put(nameList), put(starts), store.made.length, put(bytes(spots.flat())), put(figures)].forEach((v, i) => w32(rom, progAt + slots + 4 * i, v));
+  [bgList, items, pinId, records, nameAt, put(starts), store.made.length, put(bytes(spots.flat())), put(figures), missionAt].forEach((v, i) => w32(rom, progAt + slots + 4 * i, v));
   setAddr(rom, 0x1006E680, 0x1000AB39, help + 36 + 1); // galaxy map: the cursor's own routine
   const skip = (a, to) => { bl(rom, a, to); w16(rom, fl(a) + 2, u16(rom, fl(a) + 2) & ~0x4000); };
   const jump = (a, off) => { bl(rom, a, help + off); w16(rom, fl(a) + 2, u16(rom, fl(a) + 2) & ~0x4000); }; // goes there and does not come back
@@ -355,7 +376,7 @@ if (require.main === module) {
   const AT_NAME = Object.fromEntries(['latest', 'count', 'id', 'move_in', 'check', 'address', 'size', 'figure'].map(n => [n, 'homes_' + n]));
   // ---- residents of the fields (src/homes.c), the Tama File and the outdoor toys (src/file.c): these functions take the place of the game's own
   for (const l of fs.readFileSync(path.join(__dirname, 'out/at.txt'), 'utf8').trim().split('\n')) { const [n, a, room] = l.split(' '), was = { latest: '80b584b0', count: '85b08df8', id: '82b08df8', move_in: '80b584b0', check: '80b586b0', address: '80b582b0', size: '80b582b0', figure: '82b0adf8',
-      file_new: '80b586b0', file_known: '80b586b0', file_seen: '80b586b0', file_add: '80b586b0', file_fill: '83b08df8', file_count: '81b08df8', file_id: '81b08df8', toy_count: '83b08df8', toy_get: '83b08df8', toy_set: '83b08df8', toy_clear: '83b08df8', toys_home: '80b586b0' }[n], b = new Uint8Array(fs.readFileSync(path.join(__dirname, 'out/at.' + n + '.bin')));
+      file_new: '80b586b0', file_known: '80b586b0', file_seen: '80b586b0', file_add: '80b586b0', file_fill: '83b08df8', file_count: '81b08df8', file_id: '81b08df8', toy_count: '83b08df8', toy_get: '83b08df8', toy_set: '83b08df8', toy_clear: '83b08df8', toys_home: '80b586b0', mission_check: '80b59ab0' }[n], b = new Uint8Array(fs.readFileSync(path.join(__dirname, 'out/at.' + n + '.bin')));
     expect(rom, +a, was); if (!b.length || b.length > +room) throw new Error('length of ' + n); if ((sym[AT_NAME[n] || n] & ~1) !== +a) throw new Error(n + ' does not begin at its address'); rom.set(b, fl(+a)); }
   calls('homes_all', 0x10019A7C, 0x10011876);
   swap(0x10019B5E, '9df94f1040f29420c1f6000000eb810000f50270', '9df94f0000bf00bf00bf00bf00bf00bf00bf00bf'); bl(rom, 0x10019B62, sym.list_shown); swap(0x10042BE6, '01f50271', '00bf00bf'); bl(rom, 0x10042BE6, sym.list_here);
@@ -371,6 +392,14 @@ if (require.main === module) {
   calls('file_turn', 0x10024BB0, 0x1007FA44, 0x1007FADE); { const to = put(bytes([0, 1, 2, 0, 1, 2, 0, 1, 2].map(r => 0x268 + r))); for (const a of [0x1007FA58, 0x1007FAF2]) setAddr(rom, a, 0x100947E8, to); }
   swap(0x1005B608, '0068c06d', '00bf00bf'); bl(rom, 0x1005B608, sym.file_letter); skip(0x1005B60C, 0x1005B690);
   { const old = Array.from({ length: 6 }, (_, i) => u16(rom, fl(0x10094ED8) + 2 * i)); if (old.join() !== '153,191,154,192,155,193') throw new Error('Tama File pictures'); setAddr(rom, 0x1005B4F2, 0x10094ED8, put(bytes([...old, ...filePics.flat()]))); }
+  // ---- 28 missions, the last six are the fields (src/missions.c)
+  for (const [a, was, now] of [[0x10049434, '1528', '1b28'], [0x100495A6, '1622', '1c22'], [0x100495DC, '1528', '1b28'], [0x1004960C, '1620', '1c20'], [0x10049FF2, '1628', '1c28'], [0x1004A07A, '1520', '1b20'], [0x1004A16A, '1528', '1b28'], [0x1004A1A2, '1628', '1c28'],
+    ...[0x1002640A, 0x1002644A, 0x1002648A, 0x100264CE, 0x1002652E, 0x1002658E].map(a => [a, '1628', '1c28'])]) swap(a, was, now);
+  skip(0x100496C2, 0x1004976E); swap(0x1004977C, '6a4637a9516016211160012200231946e4f7d0ff', '00bf'.repeat(10)); bl(rom, 0x1004977C, sym.mission_rows);
+  swap(0x10049A52, 'bcf86c10a531', '00bf00bf00bf'); bl(rom, 0x10049A52, sym.cup_shown); expect(rom, 0x1004A308, '3599a531'); bl(rom, 0x1004A308, sym.cup_cleared);
+  expect(rom, 0x10049A92, 'b0f96c0001462991'); bl(rom, 0x10049A96, sym.mission_show); skip(0x10049A9A, 0x10049EE8); expect(rom, 0x1004A32A, '35981690152800f2'); bl(rom, 0x1004A32C, sym.mission_show); skip(0x1004A330, 0x1004A77C);
+  for (const a of [0x10049EFE, 0x1004A790]) setAddr(rom, a, 0x10095D24, missionAt); for (const a of [0x10049A68, 0x1004A2DE]) setAddr(rom, a, 0x100A6C78, missionAt + 112); setAddr(rom, 0x1004A9B4, 0x10095D7C, missionAt + 168);
+  for (const [a, t] of strings) rom.set(t, fl(a)); console.log('mission texts', strings.length, 'strings, room left there:', spare.map(z => z[1] - z[0]).join(' '));
   // ---- downloaded Lab items: 32 instead of 40, all but the first four at the end of the chip
   { const base = '4ef20000c6f2da00'; for (const a of [0x10000C5C, 0x10000D2E, 0x100034CC, 0x1000366C, 0x10071DD8, 0x1008866E]) { swap(a, base + '00eb8130', '00bf00bf00bf00bf00bf00bf'); bl(rom, a, sym.item_at); }
     for (const a of [0x1000341C, 0x10003438]) { swap(a, base + '00eb8132', '00bf00bf024600bf00bf00bf'); bl(rom, a, sym.item_at); }

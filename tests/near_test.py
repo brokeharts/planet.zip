@@ -1,7 +1,7 @@
 from bench import *
 import random
 random.seed(7)
-NEW=Rom('/home/user/paradise-ultimate/out/t28.bin','GdN_t/ram_home.bin');OLD=Rom('roms/neon.bin','GdO_t/ram_home.bin')
+NEW=Rom('/home/user/paradise-ultimate/out/t30.bin','GdN_t/ram_home.bin');OLD=Rom('roms/neon.bin','GdO_t/ram_home.bin')
 bad=n=0
 for t in range(120):
     pk={0x1ba+i:random.choice([0,0,random.randrange(256)]) for i in range(0xD8)}; pk[0x203]=1

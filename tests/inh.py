@@ -1,7 +1,7 @@
 from unicorn.arm_const import *
 from homes_bench import F; import random,struct,collections
 from tables import *
-o=F('roms/neon.bin','GdO_t/ram_home.bin');n=F('/home/user/paradise-ultimate/out/t28.bin','Gra_t/ram_r.bin')
+o=F('roms/neon.bin','GdO_t/ram_home.bin');n=F('/home/user/paradise-ultimate/out/t30.bin','Gra_t/ram_r.bin')
 R=random.Random(3);T=collections.Counter()
 def run(m,p,w,own,eye,col,mate,seed):
     m.reset({**{0x114:own&255,0x115:own>>8,0x116:eye&255,0x117:eye>>8,0x129:0x60|col,0x11e:3,0x203:p},**({0xf04:w} if m is n else {})})

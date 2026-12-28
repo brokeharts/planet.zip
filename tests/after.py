@@ -1,6 +1,6 @@
 from g import *
 import shutil
-O='/home/user/paradise-ultimate/out/t28.bin'
+O='/home/user/paradise-ultimate/out/t30.bin'
 d=bytearray(open('dfo_0.bin','rb').read()); open('g_ins.bin','wb').write(d)
 c=bytearray(d); a=0xDBE000+30*0x4000; c[a+0x1000:a+0x4000]=b'\xff'*0x3000; a=0xDBE000+2*0x4000; c[a:a+0x1000]=b'\xff'*0x1000; open('g_cut.bin','wb').write(c)   # Glacier home 3 half written, Land home 3 erased
 n=bytearray(open('roms/neon.bin','rb').read()); n[0xD85000:0xF00000]=d[0xD85000:0xF00000]; open('g_backn.bin','wb').write(n)

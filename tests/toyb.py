@@ -1,6 +1,6 @@
 # outdoor toys: 1500 random steps; planets against Neon, fields against a simple model
 from homes_bench import F; import random,struct
-o=F('roms/neon.bin','GdO_t/ram_home.bin');n=F('/home/user/paradise-ultimate/out/t28.bin','Gra_t/ram_r.bin')
+o=F('roms/neon.bin','GdO_t/ram_home.bin');n=F('/home/user/paradise-ultimate/out/t30.bin','Gra_t/ram_r.bin')
 Z={a:0 for a in [*range(0x1BA,0x202),*range(0x280,0x800),*range(0xE00,0xF00),*range(0xFA0,0xFD0)]}
 IDS=[7002,7003,7018,7019,7020,7004,7050]
 for m in(o,n):

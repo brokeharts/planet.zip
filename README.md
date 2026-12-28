@@ -5,9 +5,9 @@ the three Neon planets plus the six classic fields, chosen from New Tama on the 
 
 **This repository holds only our own code. It never contains game files, dumps or finished ROMs** (see `.gitignore`).
 
-Status: version 2 is installed on a real Tamagotchi Paradise (Neon Planets), where its self test says ALL OK. Version 3 added the ParaLab menu fit,
-version 4 homes for the residents of every field, version 5 (this one) the nine places in the Tama File and outdoor toys of their own for the fields.
-Versions 3 to 5 have run in the simulator so far.
+Status: version 4 is installed on a real Tamagotchi Paradise (Neon Planets) and works; its self test says ALL OK. Version 5 added the nine places
+in the Tama File and outdoor toys of their own for the fields. Version 6 (this one) adds a mission for every field and ParaLab's menu with right pictures.
+Versions 5 and 6 have run in the simulator so far.
 
 ## Build
 
@@ -21,8 +21,10 @@ Versions 3 to 5 have run in the simulator so far.
 
 2. Get ParaLab v0.3.37 (github.com/x43x61x69/ParaLab, commit `e1b3a44`) and set `PARALAB=/path/to/ParaLab/src/`.
 3. Install clang, lld, llvm and Node. Then `node build.cjs out/ultimate.bin` and `node check.cjs out/ultimate.bin`.
+4. For ParaLab's menu inside the game: `node menu.cjs out/ultimate.bin out/ultimate-menu.bin` (see below why not with ParaLab's own app).
 
-A correct build of this version has sha256 `e2fa78184bf02b7c34a4168d37f9abe11dd5b63059850a16dc63c99900c3072e`.
+A correct build of this version has sha256 `c90e265ab90f4bb8ddf37995bd95d7a159cebcd866dafb58b9ce325316b22e0b`,
+with the menu `a93868ced1d83fc212948e015b9c9b9d03805a263698bde5f12b944dc6c50b79`.
 
 ## Expansions
 
@@ -62,6 +64,12 @@ the toys. It is made when a save without the mark is loaded. Version 4 had Glaci
 in version 4 damaged that list. Version 5 takes the list over, repairs it if that happened, and leaves the switch alone.
 The current Tama and the residents of the fields are entered in the Tama File at the same moment.
 
+## Missions
+
+The game has 22 missions, three of them "KINDS OF TAMAS ON ... PLANET" (sixteen grown-ups each). The field editions have the same for their fields, which Neon Planets
+lost. They are back as missions 23-28 (LAND, WATER, SKY, FOREST, TROPICAL, ICE) with the texts of their own editions, a cup and 1000 points each.
+They are counted from the Tama File; the flags are the free bits 22-27 of the game's own words. Missions 1-22 are not changed.
+
 ## Foods
 
 Every classic field has the foods of its own edition; the three planets are exactly as in Neon Planets.
@@ -85,12 +93,14 @@ On the galaxy map (Galaxy > PLANET) hold **A** for four seconds. The screen that
 
 - reads the whole game memory (the program, then pictures and sounds) and compares it with two sums stored by the builder,
 - looks whether the save has a good copy, and shows the battery voltage,
+- shows the version of this ROM (V6) in its title,
 - marks A, B, C, the dial (both ways) and the dial push as they arrive.
 
 Everything green gives "ALL OK!". A damaged part gives a red ERROR and a number. The test only reads, it never writes.
 C twice, or a minute without a button, leaves it. It uses the place of a developer's screen (number 21) that the game never opens.
 
-With ParaLab's menu built in, the game is no longer the builder's: the lines then say EDITED and the result OK WITH PARALAB. That is no error.
+`menu.cjs` stores new sums, so the test also says ALL OK with that menu. When ParaLab's own app builds the menu in, the lines say EDITED and the result
+OK WITH PARALAB. That is no error.
 
 ## ParaLab's menu
 
@@ -99,8 +109,13 @@ ParaLab 0.3.37 can build its menu into this ROM, with every option except "Three
 numbers 195-224 in the file. In the game those numbers belong to others, so the game reads these records from a copy with the real numbers
 (`own_figure` in `src/entry.S`).
 
-Known limit: the small character preview in the menu's TAMA editor shows noise or NO CHARACTER DATA, because the menu does not read the LZ4 form of our
-pictures. Names, points, items and the switches work.
+The menu reads the pictures of the Tamas and of most items only in packings that have a label or are not LZ4. Ours are LZ4 without a label (that is what
+the game itself reads), so a menu that was built in with ParaLab's own app shows noise there. Names, points and switches work.
+`menu.cjs` builds the menu in with the fix: 24 bytes more in the menu's program, two flags and the list of the preview pictures. The pictures in the ROM,
+in the saves and in playdates stay as they are. It is made for v0.3.37 and stops with a message when ParaLab is another version.
+
+Checked with the menu's own program: all 219 characters in four combinations of body, eyes and colour, and all 393 items look the same as in Neon Planets.
+In the simulator the menu was opened in the game, changed the Tama, the planet and the Tama File, and the game went on with it.
 
 ## Playdates with older editions (known limit, read from the programs, not tried)
 
@@ -112,7 +127,8 @@ A playdate sends the pictures of the Tama as they are stored. Ours are packed as
 | path | what |
 |---|---|
 | `build.cjs`, `build.sh`, `src/cards.cjs` | the builder |
-| `src/entry.S`, `src/game.h`, `src/book.c`, `src/grow.c`, `src/expand.c`, `src/foods.c`, `src/homes.c`, `src/file.c`, `src/tester.c` | the small program added to the game |
+| `src/entry.S`, `src/game.h`, `src/book.c`, `src/grow.c`, `src/expand.c`, `src/foods.c`, `src/homes.c`, `src/file.c`, `src/missions.c`, `src/tester.c` | the small program added to the game |
+| `menu.cjs` | builds ParaLab's menu in, with right pictures |
 | `check.cjs` | compares every picture and movie in a built ROM with the originals |
 | `tests/` | logic tests (`*_test.py`) and simulator tests (`full.sh` runs all of those) |
 | `simulator/` | the test runner for the capybara emulator |
@@ -132,6 +148,11 @@ and the memory snapshots made by `dump_ram.py`.
 The Tama File and the toys: `tf2.py`, `tf5.py`, `tf8.py`, `tf9.py`, `tfa.py`, `tfb.py`, `tfc.py` (all pages), `nam2.cjs` (names against the originals), `g6.py` (growing up), `toyb.py` (1500 random steps against
 the original), `to3.py`, `to4.py`, `to5.py`, `to7.py` (toys on the screen, with ParaLab's switch). Genes: `genes.py` (mixes in the game's own test screen), `bake.py` with `bkc.cjs`
 (the look of a child as it is stored, pixel by pixel against Neon Planets and Glacier), `inh.py` (what comes from which parent).
+
+ParaLab's menu: `menu_orig.cjs` makes the originals with the unchanged menu, `menu_preview.py` and `menu_items.py` run the menu's drawing of all Tamas and items against them,
+`menu_cells.cjs` looks whether any packed picture could be taken for another kind, `mo.py`, `mp4.py`, `mp5.py` walk through the menu in the game. Missions: `ms.py`, `ms1.py`, `ms2.py` (the six new
+ones), `ms3.py` with `ms5.py` (the 22 of the game against the original, with counters around their goals),
+`ms6.py` (the reward), `ms7.py` (all nine languages). `selfd.py` runs the self test on both files and on damaged copies, `up6.py` upgrades full devices of versions 4 and 5, `mk6.py` plays at random with the menu in.
 
 The residents: `homes_bench.py A|B|C|D` and `items_bench.py n|o` run the functions alone (A compares the planets with the original game, D takes over saves of version 4),
 `full60.py` shows all 60 homes full, `move60.py` plays releases and breeding (`move61.py` also shows the Ice list), `visit60.py` looks at one place from another,
