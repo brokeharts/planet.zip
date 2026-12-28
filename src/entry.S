@@ -66,6 +66,27 @@ partner_line:                   @ r1: planet; the game's table is at sp+0x144
   mov r0,r1
   add r1,sp,#0x144
   b.w first_partner
+@ which row of the walking table: the scenes keep the planet, the table has a row for each place
+.macro row name, base, offset
+.global \name
+.thumb_func
+\name:
+  push {r1,lr}
+  ldrsb.w r0,[\base,#\offset]
+  bl place_shown
+  pop {r1,pc}
+.endm
+row row_home, r1, 0x178
+row row_second, r1, 0x17c
+row row_visit, r1, 0x174
+row row_map, r1, 0x50
+.global row_step
+.thumb_func
+row_step:
+  push {r1,lr}
+  ldrsb.w r0,[sp,#0x47]         @ 0x3f before the push
+  bl place_shown
+  pop {r1,pc}
 .global find_movie, movie_length
 .thumb_func
 find_movie:                     @ r0: movie -> its place; the new ones follow after the game's 3240

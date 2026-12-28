@@ -95,7 +95,7 @@ const expect = (rom, at, hex) => { if (Buffer.from(rom.slice(fl(at), fl(at) + he
 // The added program (src/entry.S, src/book.c): set planet 0, after load 12, map buttons 36, scenery 40, map update 44, draw 48, end 52, items 56, texts 96.
 const RAM = 0x203, PLACE = 0xF04;
 // Reads of the current planet that pick a picture or list: these follow the place byte instead.
-const PLACE_READS = [0x10016BF4, 0x100192E6, 0x100193CE, 0x1001AF40, 0x1001B5A0, 0x1003FB72, 0x10040DB4, 0x10040FCA, 0x10041098, 0x10043730, 0x10043962,
+const PLACE_READS = [0x10016BF4, 0x100192E6, 0x100193CE, 0x1003FB72, 0x10040DB4, 0x10040FCA, 0x10041098, 0x10043730, 0x10043962,
   0x10043D1E, 0x100439FA, 0x10043C72, 0x1004E086, 0x10056C6E, 0x10056EB2, 0x10056EE6, 0x10056F24, 0x10056F62, 0x10057114, 0x1007FCD8];
 // Lists with one row per planet: address, halfwords per row, places in the program that use it
 const LISTS = { bg: [0x10094848, 32, [0x1000B6AE]], walk: [0x10094DDC, 42, [0x10017794, 0x10018A6A, 0x10018D10, 0x1001AF7A, 0x1001B5C0]],
@@ -112,23 +112,26 @@ function repack(e) {
   let r = e; try { const c = toLz4(e); if (c.length < e.length && samePicture(e, c)) r = c; } catch { r = e; }
   fs.writeFileSync(at, r); return r;
 }
-/** Two pictures of one place (morning/day) as one drawing with two palettes. Returns the new pixel cells, palettes and the mean colour error (0-255). */
-function joint(ea, eb) {
-  const A = cells(ea), B = cells(eb), pal = (e, h) => Array.from({ length: 256 }, (_, k) => { const v = u16(e, h.palOffset + 2 * k); return [(v >> 11) * 255 / 31, (v >> 5 & 63) * 255 / 63, (v & 31) * 255 / 31]; }), pa = pal(ea, A.h), pb = pal(eb, B.h);
-  const raw = h => e => Array.from({ length: 256 }, (_, k) => u16(e, h.palOffset + 2 * k)), ra = raw(A.h)(ea), rb = raw(B.h)(eb), id = new Map(), cnt = [], vec = [], col = [];
-  const J = A.out.map((c, s) => c.map === undefined ? c : Array.from(c, (v, i) => { const w = B.out[s][i], k = ra[v] * 65536 + rb[w]; let x = id.get(k); if (x === undefined) { x = cnt.length; id.set(k, x); cnt.push(0); vec.push([...pa[v], ...pb[w]]); col.push([ra[v], rb[w]]); } cnt[x]++; return x; }));
-  const n = cnt.length, dist = (a, b) => { let d = 0; for (let i = 0; i < 6; i++) d += (a[i] - b[i]) ** 2; return d; };
-  let cen, own = new Int32Array(n), err = 0;
-  if (n <= 256) { cen = vec; own = own.map((_, i) => i); }
+/** Several pictures of one place (morning, day, ...) as one drawing with a palette for each: they are mostly the same drawing in other colours.
+ * Returns the new pixel cells, the palettes, and the mean colour error of each picture (0-255). */
+function joint(list) {
+  const P = list.map(cells), N = list.length, D = 3 * N, raw = list.map((e, i) => Array.from({ length: 256 }, (_, k) => u16(e, P[i].h.palOffset + 2 * k))), rgb = v => [(v >> 11) * 255 / 31, (v >> 5 & 63) * 255 / 63, (v & 31) * 255 / 31];
+  const id = new Map(), cnt = [], vec = [], J = P[0].out.map((c, s) => Array.from(c, (_, i) => { const all = P.map((p, q) => raw[q][p.out[s][i]]), k = all.join(); let x = id.get(k); if (x === undefined) { x = cnt.length; id.set(k, x); cnt.push(0); vec.push(all.flatMap(rgb)); } cnt[x]++; return x; }));
+  const n = cnt.length, dist = (a, b) => { let d = 0; for (let i = 0; i < D; i++) d += (a[i] - b[i]) ** 2; return d; };
+  let cen; const own = new Int32Array(n);
+  if (n <= 256) { cen = vec; own.forEach((_, i) => { own[i] = i; }); }
   else {
     const near = new Float64Array(n).fill(Infinity); let next = cnt.indexOf(Math.max(...cnt)); cen = [];
     while (cen.length < 256) { cen.push(vec[next].slice()); let b = -1; for (let i = 0; i < n; i++) { near[i] = Math.min(near[i], dist(vec[i], cen[cen.length - 1])); const w = near[i] * Math.sqrt(cnt[i]); if (w > b) { b = w; next = i; } } }
-    for (let it = 0; it < 14; it++) { const sum = cen.map(() => [0, 0, 0, 0, 0, 0, 0]); err = 0; for (let i = 0; i < n; i++) { let b = Infinity, o = 0; for (let c = 0; c < cen.length; c++) { const d = dist(vec[i], cen[c]); if (d < b) { b = d; o = c; } } own[i] = o; err += Math.sqrt(b / 6) * cnt[i]; for (let k = 0; k < 6; k++) sum[o][k] += vec[i][k] * cnt[i]; sum[o][6] += cnt[i]; } if (it < 13) cen = cen.map((c, j) => sum[j][6] ? sum[j].slice(0, 6).map(x => x / sum[j][6]) : c); }
+    for (let it = 0; it < 14; it++) {
+      const sum = cen.map(() => new Float64Array(D + 1));
+      for (let i = 0; i < n; i++) { let b = Infinity, o = 0; for (let c = 0; c < cen.length; c++) { const d = dist(vec[i], cen[c]); if (d < b) { b = d; o = c; } } own[i] = o; for (let k = 0; k < D; k++) sum[o][k] += vec[i][k] * cnt[i]; sum[o][D] += cnt[i]; }
+      if (it < 13) cen = cen.map((c, j) => sum[j][D] ? Array.from(sum[j].slice(0, D), x => x / sum[j][D]) : c);
+    }
   }
-  // numbers sorted by brightness: neighbours in the drawing get similar numbers, which does not change anything visible
-  const c565 = v => Math.round(v[0] * 31 / 255) << 11 | Math.round(v[1] * 63 / 255) << 5 | Math.round(v[2] * 31 / 255);
-  const palOut = o => cen.map(c => c565(c.slice(o, o + 3)));
-  return { cells: J.map(c => Uint8Array.from(c, x => own[x])), a: palOut(0), b: palOut(3), err: err / (64 * 4096), colours: n };
+  const c565 = v => Math.round(v[0] * 31 / 255) << 11 | Math.round(v[1] * 63 / 255) << 5 | Math.round(v[2] * 31 / 255), all = cnt.reduce((a, b) => a + b, 0);
+  const err = list.map((_, q) => { let e = 0; for (let i = 0; i < n; i++) for (let k = 3 * q; k < 3 * q + 3; k++) e += Math.abs(vec[i][k] - cen[own[i]][k]) * cnt[i] / 3; return e / all; });
+  return { cells: J.map(c => Uint8Array.from(c, x => own[x])), palettes: list.map((_, q) => cen.map(c => c565(c.slice(3 * q, 3 * q + 3)))), err, colours: n };
 }
 /** A new picture: colours (null = see-through) in cells of 64x64 (or one cell of the given size), LZ4. */
 function picture(px, w, h, cell) {
@@ -182,15 +185,18 @@ if (require.main === module) {
     const SIMPLE = { 0x1007: 1, 0x5207: 1, 0x1427: 1, 0x1027: 1, 0x5007: 1 };
     const group = c => { if (comps.has(c)) return comps.get(c); const w = comp(si, sd, c); if (!SIMPLE[w[0]]) throw new Error(name + ' picture group ' + c + ' has type ' + w[0].toString(16)); w[3] = sprite(w[3]);
       const k = w.join(); let v = compHave.get(k); if (v === undefined) { v = ix.length; ix.push(cd.length); cd.push(...w); if (cd.length & 1) cd.push(0); compHave.set(k, v); } comps.set(c, v); return v; };
-    /** seven pictures of one field: 0 morning, 1 morning rain, 2 day, 3 day rain, 4 sunset, 5 night, 6 night rain */
-    const scenery = ids => {
-      for (const [x, y] of [[0, 2], [1, 3]]) {
-        const ea = R.entries[ids[x]], eb = R.entries[ids[y]], cache = path.join(__dirname, 'out', 'cache', 'k' + crypto.createHash('sha1').update(ea).update(eb).digest('hex')), hp = C.spriteHeader(ea).pixOffset;
-        let full; if (fs.existsSync(cache)) full = new Uint8Array(fs.readFileSync(cache)); else {
-          const j = joint(ea, eb), fake = new Uint8Array(hp + 512 + 64 * 4096); fake.set(ea.slice(0, hp)); j.a.forEach((v, k) => w16(fake, 24 + 2 * k, v)); j.cells.forEach((c, k) => { w32(fake, hp + 8 * k, (512 + 4096 * k | 0x80000000) >>> 0); w32(fake, hp + 8 * k + 4, 4096); fake.set(c, hp + 512 + 4096 * k); }); fake[4] = 3 | 0x20;
-          const f = toLz4(fake), pb = new Uint8Array(512); j.b.forEach((v, k) => w16(pb, 2 * k, v)); full = new Uint8Array(f.length + 512); full.set(f); full.set(pb, f.length); fs.writeFileSync(cache, full); console.log(name, 'pictures', ids[x], '+', ids[y], ':', j.colours, 'colour pairs, mean error', j.err.toFixed(2), 'of 255'); }
-        const A = full.slice(0, full.length - 512), B = A.slice(0, hp + 512); B.set(full.slice(full.length - 512), 24); w32(B, 0, B.length);
-        const b = entries.push(B) - 1, a = entries.push(A) - 1; pics.set(ids[x], a); pics.set(ids[y], b); links.push([b, a]); sizes[name] += A.length + B.length;
+    /** seven pictures of one field: 0 morning, 1 morning rain, 2 day, 3 day rain, 4 sunset, 5 night, 6 night rain. Those of a group become one drawing. */
+    const scenery = (first, groups) => {
+      for (const g of groups) {
+        const list = g.map(k => R.entries[first + k]), hash = crypto.createHash('sha1'), H = C.spriteHeader(list[0]), hp = H.pixOffset, n = H.numSprites; list.forEach(e => hash.update(e));
+        const cache = path.join(__dirname, 'out', 'cache', 'g' + hash.digest('hex')); let full;
+        if (fs.existsSync(cache)) full = new Uint8Array(fs.readFileSync(cache)); else {
+          const j = joint(list), fake = new Uint8Array(hp + 8 * n + n * 4096); fake.set(list[0].slice(0, hp)); j.cells.forEach((c, k) => { w32(fake, hp + 8 * k, (8 * n + 4096 * k | 0x80000000) >>> 0); w32(fake, hp + 8 * k + 4, 4096); fake.set(c, hp + 8 * n + 4096 * k); }); fake[4] = 3 | 0x20;
+          const f = toLz4(fake); full = new Uint8Array(f.length + 512 * g.length); full.set(f); j.palettes.forEach((p, q) => p.forEach((v, k) => w16(full, f.length + 512 * q + 2 * k, v))); fs.writeFileSync(cache, full);
+          console.log(name, 'pictures', g.map(k => first + k).join('+'), ':', f.length >> 10, 'KB,', j.colours, 'colour sets, mean error', j.err.map(x => x.toFixed(1)).join(' '), 'of 255'); }
+        // the last one keeps the drawing, the others point to it
+        const end = full.length - 512 * g.length, made = g.map((k, q) => { const e = full.slice(0, q === g.length - 1 ? end : hp + 8 * n); e.set(full.slice(end + 512 * q, end + 512 * q + 512), 24); w32(e, 0, e.length); sizes[name] += e.length; const at = entries.push(e) - 1; pics.set(first + k, at); return at; });
+        made.slice(0, -1).forEach(b => links.push([b, made[made.length - 1]]));
       }
     };
     return { sprite, group, scenery };
@@ -200,7 +206,7 @@ if (require.main === module) {
   // ---- Land, Water, Sky scenery and the spots where the characters walk
   const want = (process.env.FIELDS || '0,1,2,3,4,5').split(',').map(Number), FIELDS = want.filter(x => x < 3), FIELDS2 = want.filter(x => x > 2), iw = importer(W, wt, 'water rom');
   for (const fi of FIELDS) {
-    const r = k => u16(W.rom, fl(0x1007BAA8) + 2 * (10 * fi + k)), first = comp(wi, wc, r(0) - 1)[3] - 2; iw.scenery([0, 1, 2, 3, 4, 5, 6].map(k => first + k)); const h = [iw.group(r(0) - 1)];
+    const r = k => u16(W.rom, fl(0x1007BAA8) + 2 * (10 * fi + k)), first = comp(wi, wc, r(0) - 1)[3] - 2; iw.scenery(first, [[0, 2], [1, 3], [5, 6]]); const h = [iw.group(r(0) - 1)];
     for (let s = 0; s < 5; s++) { const c = iw.group(r(2 * s)), x = iw.group(r(2 * s + 1)); h.push(c, x, x); }
     list.bg[3 + fi] = [...h, ...h];
     const a = Array.from({ length: 24 }, (_, i) => { const v = u16(W.rom, fl(0x1007ACD0) + 2 * (24 * fi + i)); return v >= 600 ? iw.group(v) : v; }); list.walk[3 + fi] = [...a, ...a.slice(6)];
@@ -209,8 +215,9 @@ if (require.main === module) {
   const G = C.openRom(load('glacier')), gt = split(G.files[0]), ig = importer(G, gt, 'glacier rom');
   const ROWS = { 3: 2, 4: 0, 5: 1 };
   for (const fi of FIELDS2) {
-    const row = ROWS[fi], gi = words(gt[4]), gc = words(gt[5]), g = i => u16(G.rom, fl(0x10092E06) + 2 * (32 * row + i)), first = comp(gi, gc, g(1))[3]; ig.scenery([0, 1, 2, 3, 4, 5, 6].map(k => first + k));
-    list.bg[3 + fi] = Array.from({ length: 32 }, (_, i) => ig.group(g(i % 16)));   // the second view (closer to the water) is left out: too big
+    const row = ROWS[fi], gi = words(gt[4]), gc = words(gt[5]), g = i => u16(G.rom, fl(0x10092E06) + 2 * (32 * row + i)), first = comp(gi, gc, g(1))[3], second = comp(gi, gc, g(17))[3];
+    ig.scenery(first, [[0, 2], [1, 3], [5, 6]]); ig.scenery(second, fi === 3 ? [[0, 2], [1, 3], [4, 5]] : [[0, 2, 4, 5], [1, 3, 6]]);   // the second area, which the Lab shop sells
+    list.bg[3 + fi] = Array.from({ length: 32 }, (_, i) => ig.group(g(i)));
     list.walk[3 + fi] = Array.from({ length: 42 }, (_, i) => { const v = u16(G.rom, fl(0x100933AE) + 2 * (42 * row + i)); return v >= 600 ? ig.group(v) : v; });
   }
   // ---- small scenes of the six fields: hatching egg, egg train, the movie of the mountain that brings the eggs, the warning, the ball game
@@ -230,10 +237,18 @@ if (require.main === module) {
     console.log('small scenes:', entries.length - before, 'new pictures,', store.made.length, 'new movies'); }
   // ---- the six spots of a place for facilities: spot (a picture group), distance. The game's table gets a copy in memory, so New Tama's row can follow the field (book.c)
   const spots = [0, 1, 2, ...[3, 4, 5, 6, 7, 8].map(() => 1)].map(p => Array.from({ length: 24 }, (_, i) => u16(N.rom, fl(0x1009D866) + 48 * p + 2 * i)));
-  for (const fi of want) { const old = fi < 3, R = old ? W : G, a = old ? 0x100830DE + 24 * fi : 0x1009BA92 + 48 * ROWS[fi], six = Array.from({ length: 12 }, (_, i) => { const v = u16(R.rom, fl(a) + 2 * i); return i & 1 ? v : (old ? iw : ig).group(v); }); spots[3 + fi] = [...six, ...six]; }
+  for (const fi of want) { const old = fi < 3, R = old ? W : G, a = old ? 0x100830DE + 24 * fi : 0x1009BA92 + 48 * ROWS[fi], all = Array.from({ length: old ? 12 : 24 }, (_, i) => { const v = u16(R.rom, fl(a) + 2 * i); return i & 1 ? v : (old ? iw : ig).group(v); }); spots[3 + fi] = old ? [...all, ...all] : all; }
   // ---- the picker for the fields of New Tama: a photo for the card, and the name that the game itself has for the field
   const cards = require('./src/cards.cjs'), photo = e => { const d = C.spriteDecode(e), h = C.spriteHeader(e); return { w: h.iw * h.sw, h: h.ih * h.sh, get: (x, y) => { const v = d.palettes[0][d.cells[(y >> 6) * h.iw + (x >> 6)][(y & 63) * 64 + (x & 63)]]; return [(v >> 11) * 255 / 31, (v >> 5 & 63) * 255 / 63, (v & 31) * 255 / 31]; } }; };
   const addPic = e => { sizes.picker = (sizes.picker || 0) + e.length; return entries.push(e) - 1; };
+  // ---- the cards of the Lab shop's EXPANSION: the game's three and those of the Glacier edition, one picture with six frames
+  { const F = 128 * 80, frames = [[N, 202, 0], [N, 202, 1], [N, 202, 2], [G, 195, 2], [G, 195, 0], [G, 195, 1]].map(([R, i, f]) => { const e = R.entries[i], h = C.spriteHeader(e), p = cells(e), out = []; if (h.numSprites !== 60 || h.sw !== 64 || h.sh !== 8 || h.iw !== 2 || h.transp) throw new Error('shop cards');
+      for (let y = 0; y < 80; y++) for (let x = 0; x < 128; x++) { const v = p.out[20 * f + (y >> 3) * 2 + (x >> 6)][(y & 7) * 64 + (x & 63)]; out.push(v ? u16(e, h.palOffset + 2 * v) : -1); } return out; });
+    const rgb = v => [(v >> 11) * 255 / 31, (v >> 5 & 63) * 255 / 63, (v & 31) * 255 / 31], px = frames.flat(), q = C.quantize(px.filter(v => v >= 0).map(rgb), 255).map(c => Math.round(c[0] * 31 / 255) << 11 | Math.round(c[1] * 63 / 255) << 5 | Math.round(c[2] * 31 / 255)), pal = q.map(rgb), memo = new Map(); let err = 0;
+    const near = v => { if (!memo.has(v)) { const c = rgb(v); let b = 1e9, o = 0; pal.forEach((w, i) => { const d = (c[0] - w[0]) ** 2 + (c[1] - w[1]) ** 2 + (c[2] - w[2]) ** 2; if (d < b) { b = d; o = i; } }); memo.set(v, [o + 1, Math.sqrt(b / 3)]); } err += memo.get(v)[1] / px.length; return memo.get(v)[0]; };
+    const old = entries[202], hp = C.spriteHeader(old).pixOffset, n = 120, e = new Uint8Array(hp + 8 * n + 6 * F); e.set(old.slice(0, hp)); w16(e, 6, n); e[4] = old[4] & 7 | 0x20; q.forEach((v, i) => w16(e, 24 + 2 * (i + 1), v));
+    for (let t = 0; t < n; t++) { const o = 8 * n + 512 * t; w32(e, hp + 8 * t, (o | 0x80000000) >>> 0); w32(e, hp + 8 * t + 4, 512); for (let i = 0; i < 512; i++) { const v = px[(t / 20 | 0) * F + ((t % 20 >> 1) * 8 + (i >> 6)) * 128 + (t & 1) * 64 + (i & 63)]; e[hp + o + i] = v < 0 ? 0 : near(v); } }
+    w32(e, 0, e.length); entries[202] = toLz4(e); sizes.shop = entries[202].length - old.length; console.log('shop cards:', entries[202].length, 'bytes, mean colour error', err.toFixed(1)); }
   // text number in Neon, or 0x7F00/0x7F01 for FOREST and TROPICAL, which only the Jade Forest ROM has
   const G0 = C.openRom(load('glacier')), shots = [[N, 1333, 0x17, [.4, .4]], [W, 685, 0x3F, [.3, .42]], [W, 692, 0x40, [.5, .5]], [W, 699, 0x41, [.75, .35]], [G0, 1120, 0x7F00, [.45, .4]], [G0, 1134, 0x7F01, [.55, .25]], [G0, 1148, 0x4A, [.62, .4]]];
   const drawn = shots.map(([R, i, , focus]) => cards.card(photo(R.entries[i]), focus)), cardIds = drawn.map(p => addPic(picture(p, 128, 96, 32)));
@@ -274,7 +289,7 @@ if (require.main === module) {
     for (const [i, base] of moved) { const h = pack + u32(rom, pack + 4 * i), pix = h + u16(rom, h + 20); if (u16(rom, h + 6) !== 64) throw new Error('picture table'); for (let t = 0; t < 64; t++) { const o = u32(rom, pix + 8 * t), p = o & 0x80000000; w32(rom, pix + 8 * t, ((base + (o & 0x7fffffff) - pix) | p) >>> 0); } }
     for (const [b, a] of links) { const hb = pack + u32(rom, pack + 4 * b), ha = pack + u32(rom, pack + 4 * a), pb = hb + u16(rom, hb + 20), pa = ha + u16(rom, ha + 20); if (pa < pb) throw new Error('order'); for (let t = 0; t < u16(rom, hb + 6); t++) { const o = u32(rom, pa + 8 * t); w32(rom, pb + 8 * t, o + pa - pb); w32(rom, pb + 8 * t + 4, u32(rom, pa + 8 * t + 4)); } }
     w32(rom, C.ASSET_BASE + 4, C.arcChecksum(rom, C.ASSET_BASE, u32(rom, C.ASSET_BASE + 8))); }
-  let bgList, at = 0xB8000; const put = t => { const a = at; rom.set(t, a); at = (a + t.length + 3) & ~3; return xip(a); };
+  let bgList, at = 0xB8000; const put = t => { const a = at; if (a + t.length > 0xC0000 || rom.slice(a, a + t.length).some(x => x !== 0xFF)) throw new Error("the space for added data is full"); rom.set(t, a); at = (a + t.length + 3) & ~3; return xip(a); };
   for (const [n, [a, , refs]] of Object.entries(LISTS)) { const to = put(bytes(list[n].flat())); if (n === 'bg') bgList = to; for (const r of refs) setAddr(rom, r, a, to); }
   for (const a of PLACE_READS) { const o = fl(a) + 2; if ((u16(rom, o) & 0xFFF) !== RAM) throw new Error('unexpected planet read'); w16(rom, o, u16(rom, o) & 0xF000 | PLACE); }
   at = (at + 15) & ~15; require('child_process').execFileSync('sh', [path.join(__dirname, 'build.sh'), '0x' + xip(at).toString(16)]);
@@ -310,6 +325,15 @@ if (require.main === module) {
   calls('teen_table', 0x10093612, 0x10010934); calls('adult_table', 0x10093612, 0x10010B04); calls('friend_planet', 0x10003CA0, 0x1001099C, 0x10010B46, 0x10010C02, 0x1003D66A);
   calls('shell_planet', 0x1002B69C, 0x10010C30); calls('secret_teen', 0x1000B5D8, 0x10010C5E); expect(rom, 0x10010C72, '41f23c00'); bl(rom, 0x10010C72, sym.secret_adult); calls('mark_adult', 0x10068414, 0x10010CD6);
   calls('food_rejected', 0x1001EE20, 0x10010EDA); calls('home_planet', 0x10003CA0, 0x100101AE); calls('own_planet', 0x10003CA0, 0x1004E7D2, 0x1004F77A, 0x1008B9D4, 0x1008E8B6); calls('own_group', 0x10003C28, 0x1004E7E8, 0x1004F790, 0x1008B85E, 0x1008B9EC);
+  // ---- the field screens keep the planet (its friends live there); only the walking table and the neighbours need the place
+  for (const [a, hex, n] of [[0x1001B5BC, '91f97801', 'row_home'], [0x1001AF76, '91f97c01', 'row_second'], [0x10018A66, '91f97401', 'row_visit'], [0x10018D0C, '91f95000', 'row_map'], [0x10017790, '9df93f00', 'row_step']]) { expect(rom, a, hex); bl(rom, a, sym[n]); }
+  calls('neighbour_seen', 0x1001722C, 0x10016FE4, 0x10016FF8, 0x1001703A, 0x1001707E, 0x10017092, 0x100170D4, 0x100172B8); calls('neighbours_seen', 0x10017140, 0x100789FC);
+  // ---- the Lab shop's EXPANSION with six cards, and every place with its own second area (src/expand.c)
+  calls('expanded', 0x10019480, 0x10019B98, 0x1003AB1E, 0x1003AB5C, 0x100447EC, 0x10044974, 0x1004499C, 0x10044FEE, 0x10045094, 0x100450E2, 0x1005ADF6, 0x1005AE54);
+  calls('card_owned', 0x10019480, 0x10031D18, 0x100474BC, 0x1004CD84, 0x1004CEFC, 0x1004CFBA, 0x1004D85A); calls('card_buy', 0x10017114, 0x1004D7AE, 0x1004D7EA); calls('card_name', 0x1000B6E4, 0x1004CE46, 0x1004D144, 0x1004D344, 0x1004D3DC, 0x1004D5DA);
+  for (const [a, was, now] of [[0x10031D0E, '0228', '0528'], [0x100474B2, '0228', '0528'], [0x100474D8, '0328', '0628'], [0x1004CC2C, '0128', '0428'], [0x1004CD7A, '0228', '0528'], [0x1004CDA0, '0328', '0628'], [0x1004CE8C, '0228', '0528'], [0x1004CEAC, '0128', '0428'],
+    [0x1004CED4, '0328', '0628'], [0x1004CF20, '0328', '0628'], [0x1004CF68, '0128', '0428'], [0x1004CFA2, '0220', '0520'], [0x1004CFF0, '0220', '0520'], [0x1004D850, '0228', '0528'], [0x1004D88E, '0328', '0628']]) swap(a, was, now);
+  { const p = fl(0x10095720); if ([0, 4, 8].some(o => u32(rom, p + o) !== 10000)) throw new Error('prices'); const prices = new Uint8Array(24); for (let i = 0; i < 6; i++) w32(prices, 4 * i, 10000); const to = put(prices); for (const a of [0x1004CE26, 0x1004D03C, 0x1004D7BA]) setAddr(rom, a, 0x10095720, to); }   // the same price as in every edition
   fs.writeFileSync(process.argv[2], rom);
   console.log('new pictures', JSON.stringify(sizes), 'bytes; helper data to', at.toString(16), '; assets end', built.assetEnd.toString(16), 'free after', built.free >> 10, 'KB');
 }

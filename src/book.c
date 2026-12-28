@@ -18,9 +18,10 @@
 #define finished  FN(0x1002D5AC, int, void *, s16 *)             /* true after B or C; the number, or -1 for C */
 #define map_cursor FN(0x1000AB38, int, void *, int)              /* the map's own buttons */
 #define save      FN(0x10093770, void, int)                      /* the game's own autosave, as it does when a menu opens */
-#define ON_MAP    ((*(volatile u16 *)0x1800136C | 1) == 0x8B)    /* screens 0x8A, the galaxy map, and 0x8B, the arrival */
+#define SCENE     (*(volatile u16 *)0x1800136C)
+#define ON_MAP    ((SCENE | 1) == 0x8B)                         /* screens 0x8A, the galaxy map, and 0x8B, the arrival */
 #define SCREEN    (*(u8 **)0x18013968)
-enum { FIELDS = 7, ID_PIN = 0x59F, WAIT = 0x3332 };
+enum { FIELDS = 7, ID_PIN = 0x59F, WAIT = 0x3332, SECOND_AREA = 0x21 };
 extern const struct { u32 sceneries; const u32 *items; u32 pin; } data;   /* filled by the builder */
 extern int start_trip(void *obj);                                /* the part of map_cursor behind "B was pressed" */
 
@@ -97,14 +98,15 @@ void check_place(void) {
   copy_spots();
 }
 
-/* the game's one lookup of a place's scenery (planet, close view). New Tama looks like the field chosen for this trip,
- * otherwise like the field that is home. As in the original, babies and kids move (UFO); teens and adults look around and go home. */
+/* New Tama looks like the field chosen for this trip, otherwise like the field that is home.
+ * As in the original, babies and kids move (UFO); teens and adults look around, also in the second area, and go home. */
+u32 place_shown(u32 planet) {
+  if (!ON_MAP && SCENE != SECOND_AREA) CHOSEN = 0;
+  if (planet != NEW_TAMA) return planet;
+  return CHOSEN && CHOSEN < PLACES ? CHOSEN : PLANET == NEW_TAMA && PLACE >= LAND && PLACE < PLACES ? PLACE : planet;
+}
+/* the game's one lookup of a place's scenery (planet, 0: the field, 1: its second area) */
 u32 scenery(u32 planet, u32 view) {
-  if (!ON_MAP) CHOSEN = 0;
   copy_spots();
-  if ((u8)planet == NEW_TAMA) {
-    if (CHOSEN && CHOSEN < 9) planet = CHOSEN;
-    else if (PLANET == NEW_TAMA && PLACE > 2 && PLACE < 9) planet = PLACE;
-  }
-  return data.sceneries + ((u8)planet << 6) + ((u8)view << 5);
+  return data.sceneries + (place_shown((u8)planet) << 6) + ((u8)view << 5);
 }

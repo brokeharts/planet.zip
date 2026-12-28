@@ -1,5 +1,5 @@
 from bench import *
-NEW=Rom('/home/user/paradise-ultimate/out/t18.bin','GdN_t/ram_home.bin');OLD=Rom('roms/neon.bin','GdO_t/ram_home.bin')
+NEW=Rom('/home/user/paradise-ultimate/out/t20.bin','GdN_t/ram_home.bin');OLD=Rom('roms/neon.bin','GdO_t/ram_home.bin')
 for r in (NEW,OLD):
     for a in (0x10076f18,0x10076e90,0x100611b4,0x10093770,0x10006a70,0x10005bac,0x10093608,0x10000e0c,0x1000fb80,0x1005f13c): r.stub(a)
     r.u.mem_write(0x4f98,bytes.fromhex('0449')+bytes.fromhex('0868')+bytes.fromhex('044a')+bytes.fromhex('5043')+bytes.fromhex('0130')+bytes.fromhex('0860')+bytes.fromhex('000a')+bytes.fromhex('7047')+b'')  # a small random number generator instead of the chip's

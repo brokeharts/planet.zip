@@ -20,14 +20,21 @@ Status: works in the simulator. Not yet installed on a real device.
 2. Get ParaLab v0.3.37 (github.com/x43x61x69/ParaLab, commit `e1b3a44`) and set `PARALAB=/path/to/ParaLab/src/`.
 3. Install clang, lld, llvm and Node. Then `node build.cjs out/ultimate.bin` and `node check.cjs out/ultimate.bin`.
 
-A correct build of this version has sha256 `c1e051abd7c40230c60d9be947c58f140571db7738571f729e59cfc13e068dba`.
+A correct build of this version has sha256 `740ac42889fa633834be7de69322b2f2aac5361119ddcc12c218b8e1434501ac`.
+
+## Expansions
+
+The Tamagotchi Lab shop's EXPANSION sells six cards for 10000 Gotchi points each: the three planets as in the original,
+plus Jade Forest, Tropical and Ice (Glacier). A bought field has its second area; button C walks there and back, at home and on a visit.
+Land, Water and Sky have no expansion in the original game either. What is owned is kept in the save at settings + 0xF06.
+New Tama's lab friends live in all of its fields, in both areas.
 
 ## Parts
 
 | path | what |
 |---|---|
 | `build.cjs`, `build.sh`, `src/cards.cjs` | the builder |
-| `src/entry.S`, `src/game.h`, `src/book.c`, `src/grow.c` | the small program added to the game |
+| `src/entry.S`, `src/game.h`, `src/book.c`, `src/grow.c`, `src/expand.c` | the small program added to the game |
 | `check.cjs` | compares every picture and movie in a built ROM with the originals |
 | `tests/` | logic tests (`*_test.py`) and simulator tests (`full.sh` runs all of those) |
 | `simulator/` | the test runner for the capybara emulator |

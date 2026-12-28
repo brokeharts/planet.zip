@@ -7,3 +7,4 @@ typedef unsigned char u8; typedef unsigned short u16; typedef unsigned int u32; 
 #define CHOSEN    SETTINGS[0xF05]                                /* picked, until the game changes the planet */
 #define SPOTS     ((volatile u16 *)(SETTINGS + 0xF10))            /* 72 numbers in the unused end of the settings */
 enum { NEW_TAMA = 1, LAND = 3, PLACES = 9 };
+extern u32 place_shown(u32 planet);                               /* planet 0-2 -> place 0-8: what New Tama looks like now */
