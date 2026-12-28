@@ -159,7 +159,12 @@ function whole(rom, at) {
   const e = new Uint8Array(len + cells.reduce((t, c) => t + (c[1].length + 3 & ~3), 0)); e.set(rom.slice(at, at + len)); w32(e, 0, e.length); let o = 8 * h.numSprites;
   cells.forEach(([f, c], t) => { w32(e, h.pixOffset + 8 * t, (o | f) >>> 0); e.set(c, h.pixOffset + o); o += c.length + 3 & ~3; }); return e;
 }
-module.exports = { LISTS, whole, picture, movieOf, steps, joint, lzBest, repack, samePicture, C, u16, u32, w16, w32, fl, xip, load, words, bytes, split, join, comp, cells, toLz4, setAddr };
+/** Is picture i one of a character's six (body, eyes, mouth and the same three small)? They follow the body. */
+function ofCharacter(entries, i) {
+  for (let k = i; k >= 0 && k > i - 6; k--) { const h = C.spriteHeader(entries[k]); if (h.sw === 64 && h.sh === 64 && h.numSprites === 20) return true; }
+  const h = C.spriteHeader(entries[i]); return h.sw === 64 && h.sh === 32 && h.numSprites >= 18 || h.sw === 32 && h.sh === 16 && h.numSprites >= 12;
+}
+module.exports = { ofCharacter, LISTS, whole, picture, movieOf, steps, joint, lzBest, repack, samePicture, C, u16, u32, w16, w32, fl, xip, load, words, bytes, split, join, comp, cells, toLz4, setAddr };
 if (require.main === module) {
   const N = C.openRom(load('neon')), W = C.openRom(load('water')), nt = split(N.files[0]), wt = split(W.files[0]);
   const ix = words(nt[4]), cd = words(nt[5]), wi = words(wt[4]), wc = words(wt[5]), entries = N.entries.slice();
@@ -248,14 +253,15 @@ if (require.main === module) {
   nt[4] = bytes(ix); nt[5] = bytes(cd);
   if (process.env.REPACK !== '0') { const n = N.entries.length; let a = 0, b = 0; for (let i = 0; i < n; i++) { a += entries[i].length; entries[i] = repack(entries[i]); b += entries[i].length; } console.log('Neon pictures repacked', a >> 10, '->', b >> 10, 'KB'); }
   // ---- the same picture twice: the earlier one keeps its header and points to the drawing of the last one
+  // (never a character's picture: the game copies whole faces into the save, by the length in the header)
   { const last = new Map(), id = e => crypto.createHash('sha1').update(e).digest('hex'); let n = 0, saved = 0; entries.forEach((e, i) => last.set(id(e), i));
-    entries.forEach((e, i) => { const a = last.get(id(e)), h = C.spriteHeader(e); if (a === i || !(h.flags & 8) || links.some(l => l.includes(i) || l.includes(a) && l[1] !== a)) return;
+    entries.forEach((e, i) => { const a = last.get(id(e)), h = C.spriteHeader(e); if (a === i || !(h.flags & 8) || ofCharacter(entries, i) || links.some(l => l.includes(i) || l.includes(a) && l[1] !== a)) return;
       const head = h.pixOffset + 8 * h.numSprites, s = e.slice(0, head); w32(s, 0, head); links.push([i, a]); entries[i] = s; n++; saved += e.length - head; });
     console.log('double pictures:', n, 'share a drawing,', saved >> 10, 'KB saved'); }
   // ---- big scenery cells that do not fit go to the empty area at the end of the chip; the picture keeps its table
   const OUT_A = 0xF7E000, OUT_B = 0xFFF000; // 0xF06000-0xF7DFFF are 24 save slots of the game
   let outAt = OUT_A; const outParts = [], moved = [];
-  { const nt0 = join(nt).length, room = N.limit - C.ASSET_BASE - nt0 - N.files[2].length - 0x4000; let total = entries.reduce((t, e) => t + ((e.length + 3) & ~3) + 4, 0);
+  { const nt0 = join(nt).length, room = N.limit - C.ASSET_BASE - nt0 - N.files[2].length - 0x800; let total = entries.reduce((t, e) => t + ((e.length + 3) & ~3) + 4, 0);
     for (let i = entries.length - 1; i >= N.entries.length && total > room; i--) { const e = entries[i], h = C.spriteHeader(e); if (h.numSprites !== 64 || !(h.flags & 8) || links.some(l => l.includes(i))) continue;
       const head = h.pixOffset + 8 * 64, body = e.slice(head); if (outAt + body.length > OUT_B) continue;
       moved.push([i, outAt - 8 * 64]); outParts.push([outAt, body]); outAt += body.length; const s = e.slice(0, head); w32(s, 0, head); entries[i] = s; total -= body.length; }

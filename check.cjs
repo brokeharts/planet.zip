@@ -29,5 +29,10 @@ let bad = 0; for (const [f, [n, first]] of Object.entries(src)) { const ids = ne
     const [ground, tree, bird] = w.l1(r); if (!samePic(n, w.l3(r), get('l3', f)) || !samePic(n, ground, get('l1', 4 * f + 1)) || !samePic(n, tree, get('l1', 4 * f + 3)) || !samePic(n, bird, U.comp(ix, cd, get('l1', 4 * f + 2))[3])) { wrong++; console.log('  different picture:', n, r); }
     for (let i = 0; i < 24; i++) { const o = U.u16(O[n].rom, U.fl(w.spots[0]) + w.spots[1] * r + 2 * (i % 12)), v = U.u16(rom, spots + 48 * f + 2 * i); const ga = i & 1 ? 0 : group(T[n], o), gb = i & 1 ? 0 : U.comp(ix, cd, v); if (i & 1 ? v !== o : Math.abs(ga.length - gb.length) > 1 || ga.some((x, k) => k >= 5 ? (gb[k] ?? 0) !== x : k === 3 ? !samePic(n, x, gb[k]) : x !== gb[k])) { wrong++; console.log('  different spot:', n, r, i); } } }
   if (wrong) bad++; console.log('small scenes:', seen.size, 'movies,', pics.size, 'pictures,', wrong, 'different'); }
+{ // the game copies whole faces into the save by the length in the header: these pictures must hold their own drawing, right to that length
+  const E = U.C.openRom(rom).entries.map((e, i) => e), pk = 0x111000 + U.u32(rom, 0x111000 + 36); let k = 0, wrong = 0;
+  E.forEach((e, i) => { if (!U.ofCharacter(E, i)) return; k++; const at = pk + U.u32(rom, pk + 4 * i), len = U.u32(rom, at), n = U.u16(rom, at + 6), t = at + U.u16(rom, at + 20); if (!(rom[at + 4] & 8)) return;
+    for (let q = 0; q < n; q++) if (t - at + (U.u32(rom, t + 8 * q) & 0x7fffffff) + U.u32(rom, t + 8 * q + 4) > len) { wrong++; if (wrong < 4) console.log('  face without its own drawing:', i); break; } });
+  if (wrong) bad++; console.log('character pictures:', k, ',', wrong, 'without their own drawing'); }
 let changed = 0; for (let p = 0xD85000; p < 0x1000000; p++) if (rom[p] !== N[p]) changed++; for (let p = 0; p < 0x11000; p++) if (rom[p] !== N[p]) changed++;
 console.log(bad ? 'PROBLEM' : 'pictures OK', '; bytes changed in start-up and save areas:', changed);
