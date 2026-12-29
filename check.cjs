@@ -60,5 +60,5 @@ for (const [f, [n, first]] of Object.entries(src)) {
   for (let i = 0; i < n; i++) { const at = pk + U.u32(rom, pk + 4 * i), t = at + U.u16(rom, at + 20); if (!(rom[at + 4] & 0x68)) continue;
     for (let q = 0; q < U.u16(rom, at + 6); q++) { tiles++; if (U.u32(rom, t + 8 * q) >>> 31) { if (!loose++) console.log('  unpacked tile in picture', i); } if (U.u32(rom, t + 8 * q + 4) > 0x4000) big++; } }
   if (loose || big) bad++; console.log('packed tiles:', tiles, ',', loose, 'left unpacked,', big, 'too big'); }
-let changed = 0; for (let p = 0xD85000; p < 0x1000000; p++) if (rom[p] !== N[p]) changed++; for (let p = 0; p < 0x11000; p++) if (rom[p] !== N[p]) changed++;
-console.log(bad ? 'PROBLEM' : 'pictures OK', '; bytes changed in start-up and save areas:', changed);
+let changed = 0; for (let p = 0xD85000; p < 0x1000000; p++) if (rom[p] !== (p >= 0xD86000 && p < 0xF00000 ? 0xFF : N[p])) changed++; for (let p = 0; p < 0x11000; p++) if (rom[p] !== N[p]) changed++;
+console.log(bad ? 'PROBLEM' : 'pictures OK', '; save empty; wrong bytes in start-up and save areas:', changed);

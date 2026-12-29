@@ -23,8 +23,8 @@ Versions 5 and 6 have run in the simulator so far.
 3. Install clang, lld, llvm and Node. Then `node build.cjs out/ultimate.bin` and `node check.cjs out/ultimate.bin`.
 4. For ParaLab's menu inside the game: `node menu.cjs out/ultimate.bin out/ultimate-menu.bin` (see below why not with ParaLab's own app).
 
-A correct build of this version has sha256 `c90e265ab90f4bb8ddf37995bd95d7a159cebcd866dafb58b9ce325316b22e0b`,
-with the menu `a93868ced1d83fc212948e015b9c9b9d03805a263698bde5f12b944dc6c50b79`.
+A correct build of this version has sha256 `ac368b55f2bed6ecbe9fa74cfc9eaf0242a14c8f87274ce75313320faad9175d`,
+with the menu `4c7983ce1c075b3cc43ea8573b48ca8ae5cc05c7b7c02a9ada11dfaa12a9828b`.
 
 ## Expansions
 
@@ -63,6 +63,14 @@ four big toys instead of two.
 the toys. It is made when a save without the mark is loaded. Version 4 had Glacier's list at +0xFBC, the byte where ParaLab keeps its switch AWAKE: switching AWAKE on
 in version 4 damaged that list. Version 5 takes the list over, repairs it if that happened, and leaves the switch alone.
 The current Tama and the residents of the fields are entered in the Tama File at the same moment.
+
+## Saves
+
+Only saves of Neon Planets (and of this ROM) fit. The other editions keep their saves in another place and another form: ParaLab refuses their save files, and stops an install
+with "keep saves" on a device of another edition before it writes anything. The game itself does not accept such data either and starts its first-time setup, as Neon Planets does.
+Switching from another edition therefore means a new game; make a full backup first. This was tried in the simulator with Water and Glacier, not on a real device of another edition.
+
+The finished ROM holds no save (the one in `neon.bin` is left out): a new install starts with the language, the date and the birthday. "Keep saves" keeps the device's own save.
 
 ## Missions
 
@@ -152,7 +160,7 @@ the original), `to3.py`, `to4.py`, `to5.py`, `to7.py` (toys on the screen, with 
 ParaLab's menu: `menu_orig.cjs` makes the originals with the unchanged menu, `menu_preview.py` and `menu_items.py` run the menu's drawing of all Tamas and items against them,
 `menu_cells.cjs` looks whether any packed picture could be taken for another kind, `mo.py`, `mp4.py`, `mp5.py` walk through the menu in the game. Missions: `ms.py`, `ms1.py`, `ms2.py` (the six new
 ones), `ms3.py` with `ms5.py` (the 22 of the game against the original, with counters around their goals),
-`ms6.py` (the reward), `ms7.py` (all nine languages). `selfd.py` runs the self test on both files and on damaged copies, `up6.py` upgrades full devices of versions 4 and 5, `mk6.py` plays at random with the menu in.
+`ms6.py` (the reward), `ms7.py` (all nine languages). `setup.py` plays the first start from switching on, `svx.cjs` and `oldsv.py` try saves of other editions. `selfd.py` runs the self test on both files and on damaged copies, `up6.py` upgrades full devices of versions 4 and 5, `mk6.py` plays at random with the menu in.
 
 The residents: `homes_bench.py A|B|C|D` and `items_bench.py n|o` run the functions alone (A compares the planets with the original game, D takes over saves of version 4),
 `full60.py` shows all 60 homes full, `move60.py` plays releases and breeding (`move61.py` also shows the Ice list), `visit60.py` looks at one place from another,

@@ -1,6 +1,7 @@
 // grow.cjs ROM OUT JSON : test copy with a Tamagotchi just before it grows
 const fs=require('fs'),P=__dirname+'/up_ParaLab/src/';require(P+'saves.js');const S=globalThis.ParaLabSaves||require(P+'saves.js');
 const [,,rom,out,js]=process.argv,o=JSON.parse(js);const b=new Uint8Array(fs.readFileSync(rom));
+if(b.subarray(0xD86000,0xD8B000).every(x=>x===255))b.set(new Uint8Array(fs.readFileSync(__dirname+'/roms/neon.bin')).subarray(0xD86000,0xF00000),0xD86000); // our ROM has no save: take the dump's
 const pages=new Map();for(let a=0xD85000;a<0xF7E000;a+=4096)pages.set(a,b.slice(a,a+4096));
 let s={edition:8,pages};const pl=o.planet??1,STD={3:[2135,2157,2178][pl],4:[3136,3158,3179][pl],5:[4140,4162,4183][pl]};
 s=S.neonProgressSet(s,o.stage===2?{level:10,care:true}:{id:STD[o.stage],stage:o.stage,level:10,care:true});
