@@ -4,94 +4,136 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; worker-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
-<title>planet.zip: nine planets in one Tamagotchi Paradise</title>
+<title>planet.zip ~ nine planets in one egg</title>
 <meta name="description" content="A free fan-made builder. Drop your own three game files and get one ROM with nine places for your Neon Planets device. Everything runs in your browser.">
 <link rel="icon" href="icon.svg">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
-<header class="top">
-  <a class="logo" href="#top">planet.zip</a>
-  <nav><a href="#build">build</a><a href="#install">install</a><a href="#saves">saves</a><a href="#inside">what's inside</a><a href="#help">help</a></nav>
-</header>
-
+<canvas id="sky" aria-hidden="true"></canvas>
 <main id="top">
-<section class="hero">
-  <h1 aria-label="planet.zip"><svg viewBox="0 0 700 172" aria-hidden="true"><text x="350" y="126" class="sh">planet.zip</text><text x="350" y="119">planet.zip</text></svg></h1>
-  <p class="lead">Nine places to live, zipped into one Tamagotchi Paradise.</p>
-  <svg class="zipper" id="heroZip" role="img" aria-label="Nine little planets inside an open zipper"></svg>
-  <p class="cta"><a class="btn" href="#build">Build your ROM</a><span class="tag">beta 6.1</span></p>
-</section>
 
-<section class="window" id="build" aria-labelledby="h-build">
-  <h2 id="h-build" class="bar">build it</h2>
-  <div class="in">
-    <h3>1. Add your three game files</h3>
-    <p>These are <b>.bin</b> backups (16 MB each) read from your own toys. Drop them anywhere on this page, in any order. They stay on your computer: this page has no way to upload them.</p>
-    <div class="folders" id="folders"></div>
-    <input id="file" type="file" multiple accept=".bin,.rom" hidden>
-    <p class="note bad" id="fileMsg" role="alert" hidden></p>
-
-    <h3>2. Pick your extras</h3>
-    <label class="switch"><input type="checkbox" id="menuOn" checked><i></i><span><b>Add ParaLab's menu</b> (recommended)<small>Adds PARALAB to the game's own menu: items, points, a Tama editor, and the Flash Tool that lets you connect again later.</small></span></label>
-    <details id="more"><summary>Choose the menu's options</summary><div class="opts" id="opts"></div></details>
-
-    <h3>3. Zip it</h3>
-    <svg class="zipper small" id="buildZip" aria-hidden="true"></svg>
-    <div class="go">
-      <button class="btn" id="go" disabled>Zip my planets</button>
-      <a class="btn done" id="save" hidden>Download</a>
-      <p id="status" role="status">Add your three files first.</p>
-    </div>
+<div class="hero">
+  <h1 aria-label="planet.zip"><pre aria-hidden="true">         888                            888                 d8b
+         888                            888                 Y8P
+         888                            888
+88888b.  888  8888b.  88888b.   .d88b.  888888     88888888 888 88888b.
+888 "88b 888     "88b 888 "88b d8P  Y8b 888           d88P  888 888 "88b
+888  888 888 .d888888 888  888 88888888 888          d88P   888 888  888
+888 d88P 888 888  888 888  888 Y8b.     Y88b.  d8b  d88P    888 888 d88P
+88888P"  888 "Y888888 888  888  "Y8888   "Y888 Y8P 88888888 888 88888P"
+888                                                             888
+888                                                             888
+888                                                             888</pre></h1>
+  <nav class="icons" aria-label="Desktop">
+    <a href="#build"><i data-i="zip"></i>build.exe</a>
+    <a href="#install"><i data-i="chip"></i>install.hlp</a>
+    <a href="#saves"><i data-i="disk"></i>my saves</a>
+    <a href="#inside"><i data-i="note"></i>planet.nfo</a>
+    <a href="#help"><i data-i="help"></i>help me</a>
+    <a href="https://github.com/brokeharts/planet.zip"><i data-i="net"></i>source</a>
+  </nav>
+  <section class="win " id="welcome"><header class="title"><i data-i="note"></i><h2>welcome.txt</h2><button type="button" class="b min" aria-label="Minimize or restore">_</button></header><div class="body"><div class="menu" aria-hidden="true"><span><u>F</u>ile</span><span><u>E</u>dit</span><span><u>S</u>earch</span><span><u>H</u>elp</span></div>
+<div class="paper"><p>hi!! welcome to my planet  <span class="nw">( ・ω・)ノ</span></p>
+<p>planet.zip puts <b>nine places to live</b> into one Tamagotchi Paradise: the three Neon planets and the six classic fields.</p>
+<p>you bring the three game files from your own toys. your browser does the rest. nothing gets uploaded.</p>
+<p class="dim">.:*~*:._.:*~*:._.:*~*:._.:*~*:.</p>
+<p><a class="k big" href="#build">&gt;&gt; build my rom &lt;&lt;</a> <span class="nw">beta 6.1</span></p></div></div></section>
+  <div class="egg" id="egg">
+    <canvas id="shell" width="150" height="190" aria-hidden="true"></canvas>
+    <div class="lcd"><span id="pname"></span><pre id="globe" aria-hidden="true"></pre><span id="pet" aria-live="polite"></span></div>
+    <button type="button" id="bA" aria-label="A: next planet"></button><button type="button" id="bB" aria-label="B: pet it"></button><button type="button" id="bC" aria-label="C: previous planet"></button>
   </div>
-</section>
+  <div class="phone win" id="phone"><header class="title"><b>[Message]</b><span>Greeting</span></header><div class="body"><div id="kao" role="group" aria-label="Pick a face for the egg"></div><p class="soft"><span>Pick</span><span>a face!</span></p></div></div>
+  <div class="win pop e1"><header class="title"><i data-i="none"></i><b>Error</b><button type="button" class="b x" aria-label="Close">x</button></header><div class="body"><p><i data-i="warn" class="l"></i>Too many planets for one egg.</p><button type="button" class="k x">OK</button></div></div>
+  <div class="win pop e2"><header class="title"><i data-i="none"></i><b>Error</b><button type="button" class="b x" aria-label="Close">x</button></header><div class="body"><p><i data-i="warn" class="l"></i>Too many planets for one egg.</p><button type="button" class="k x">OK</button></div></div>
+  <div class="win pop e3"><header class="title"><i data-i="none"></i><b>Error</b><button type="button" class="b x" aria-label="Close">x</button></header><div class="body"><p><i data-i="warn" class="l"></i>Too many planets for one egg.</p><button type="button" class="k x">OK</button></div></div>
+  <div class="win pop v1"><header class="title"><i data-i="none"></i><b>Hey!</b><button type="button" class="b x" aria-label="Close">x</button></header><div class="body"><p><i data-i="help" class="l"></i>You are <b>not</b> the 999,999th visitor. Nobody is counting.</p><button type="button" class="k x">aww</button></div></div>
+</div>
 
-<section class="window pink" id="install" aria-labelledby="h-install">
-  <h2 id="h-install" class="bar">put it on your tama</h2>
-  <div class="in">
-    <p class="big">Made for a <b>Neon Planets</b> device. Other editions have not been tested.</p>
-    <p class="note"><b>Make a full backup first.</b> Writing always carries a small risk for your toy, and your backup is the way back.</p>
-    <p>The writing is done by <a href="https://x43x61x69.github.io/ParaLab/">ParaLab</a>, a free tool by x43x61x69. You need a USB-UART adapter connected to your Tama. New to this? Start with <a href="https://x43x61x69.github.io/ParaLab/#guide-demos">ParaLab's guide</a>.</p>
-    <ol class="steps">
-      <li><b>Back up</b><span>Connect your Tama, open Device Console and choose Read ROM. Keep that file somewhere safe.</span></li>
-      <li><b>Open</b><span>In Workspace, choose Open ROM and pick the file you built here.</span></li>
-      <li><b>Leave the Menu page alone</b><span>Your options are already in. "Tamagotchi Editor" looks greyed out, and that is normal.</span></li>
-      <li><b>Write</b><span>Press Write and keep your saves. Do not unplug anything until it says it is done.</span></li>
-      <li><b>Test</b><span>On the galaxy map (Galaxy, then PLANET) hold A for four seconds. You want to see ALL OK!</span></li>
-    </ol>
-  </div>
-</section>
+<div class="marquee" aria-hidden="true"><div><span>~*~ nine planets ~*~ sixty residents ~*~ twenty-eight missions ~*~ one egg ~*~ no uploads ~*~ make a backup first !! </span><span>~*~ nine planets ~*~ sixty residents ~*~ twenty-eight missions ~*~ one egg ~*~ no uploads ~*~ make a backup first !! </span></div></div>
 
-<section class="window lime" id="saves" aria-labelledby="h-saves">
-  <h2 id="h-saves" class="bar">what happens to my save?</h2>
-  <div class="in">
-    <ul class="cards">
-      <li><b>You have Neon Planets</b>Choose keep saves in ParaLab and you carry on where you were: same Tama, same points.</li>
-      <li><b>Your save is from another edition</b>It cannot move over. Those editions store saves in a different way, so you would start a new game.</li>
-      <li><b>You want to go back</b>Write your backup again with ParaLab. That brings back the game and the save from that day.</li>
-    </ul>
-    <p>The ROM you build here has no save in it, not even yours. A fresh start asks for language, date and birthday.</p>
-  </div>
-</section>
+<div class="row r1">
+<section class="win " id="build"><header class="title"><i data-i="zip"></i><h2>build.exe</h2><button type="button" class="b min" aria-label="Minimize or restore">_</button></header><div class="body"><div class="menu" aria-hidden="true"><span><u>F</u>ile</span><span><u>A</u>ctions</span><span><u>O</u>ptions</span><span><u>H</u>elp</span></div>
+<h3>1. add your three game files</h3>
+<p>These are <b>.bin</b> backups (16 MB each) read from your own toys. Drop them anywhere on this page, in any order. They stay on your computer: this page has no way to upload them.</p>
+<div class="list"><div class="lh" aria-hidden="true"><span>Name</span><span>Size</span><span>Status</span></div><div id="folders"></div></div>
+<input id="file" type="file" multiple accept=".bin,.rom" hidden>
+<p class="bad" id="fileMsg" role="alert" hidden></p>
+<h3>2. pick your extras</h3>
+<label class="switch"><input type="checkbox" id="menuOn" checked><i></i><span><b>Add ParaLab's menu</b> (recommended)<small>Adds PARALAB to the game's own menu: items, points, a Tama editor, and the Flash Tool that lets you connect again later.</small></span></label>
+<details id="more"><summary>choose the menu's options</summary><div class="opts" id="opts"></div></details>
+<h3>3. zip it</h3>
+<pre class="dos" id="dos" aria-hidden="true"></pre>
+<div class="go"><button class="k big" id="go" type="button" disabled>zip my planets!</button><a class="k big" id="save" hidden>download planet.zip rom</a><p id="status" role="status">Add your three files first.</p></div></div></section>
+<div class="win pop e4"><header class="title"><i data-i="none"></i><b>Hint</b><button type="button" class="b x" aria-label="Close">x</button></header><div class="body"><p><i data-i="help" class="l"></i>No files? They come from your own toys. <a href="#help">See help</a>.</p><button type="button" class="k x">ok ok</button></div></div>
+</div>
 
-<section class="window" id="inside" aria-labelledby="h-inside">
-  <h2 id="h-inside" class="bar">what's inside</h2>
-  <div class="in">
-    <div class="places" id="places"></div>
-    <dl class="list">
-      <div><dt>Six classic fields</dt><dd>Pick them from the New Tama planet, with their own scenery, food, kids, teens and grown-ups.</dd></div>
-      <div><dt>Room for 60 residents</dt><dd>Eight in each planet, Forest, Tropical and Ice. Four each in Land, Water and Sky.</dd></div>
-      <div><dt>Expansions</dt><dd>Forest, Tropical and Ice can grow too. They cost 10,000 points each in the Tamagotchi Lab shop.</dd></div>
-      <div><dt>Tama File</dt><dd>All nine places have a page, so you can collect everyone.</dd></div>
-      <div><dt>Six more missions</dt><dd>One for each field, 28 in total.</dd></div>
-      <div><dt>Self test</dt><dd>Checks the game, the save, the battery and the buttons. It only reads.</dd></div>
-    </dl>
-  </div>
-</section>
+<div class="row r2">
+<section class="win " id="install"><header class="title"><i data-i="chip"></i><h2>install.hlp</h2><button type="button" class="b min" aria-label="Minimize or restore">_</button></header><div class="body"><div class="split"><pre class="side" aria-hidden="true">     .-""-.
+    /      \
+   |  .--.  |
+   |  |^^|  |
+   |  '--'  |
+    \ o o o/
+     '-..-'
+       ||
+       ||
+   .---''---.
+   |USB-UART|
+   '---..---'
+       ||
+  _____||_____
+ |  ________  |
+ | |C:\&gt;_   | |
+ | |________| |
+ |____________|
+ /::::::::::::\</pre><div>
+<h3>put it on your tama</h3>
+<p>Made for a <b>Neon Planets</b> device. Other editions have not been tested.</p>
+<p>The writing is done by <a href="https://x43x61x69.github.io/ParaLab/">ParaLab</a>, a free tool by x43x61x69. You need a USB-UART adapter connected to your Tama. New to this? Start with <a href="https://x43x61x69.github.io/ParaLab/#guide-demos">ParaLab's guide</a>.</p>
+<ol class="steps">
+<li><b>Back up.</b> Connect your Tama, open Device Console and choose Read ROM. Keep that file somewhere safe.</li>
+<li><b>Open.</b> In Workspace, choose Open ROM and pick the file you built here.</li>
+<li><b>Leave the Menu page alone.</b> Your options are already in. "Tamagotchi Editor" looks greyed out, and that is normal.</li>
+<li><b>Write.</b> Press Write and keep your saves. Do not unplug anything until it says it is done.</li>
+<li><b>Test.</b> On the galaxy map (Galaxy, then PLANET) hold A for four seconds. You want to see ALL OK!</li>
+</ol></div></div></div></section>
+<div class="win warnbox"><header class="title red"><b>!! read this !!</b></header><div class="body"><p><i data-i="warn" class="l"></i><b>Make a full backup first.</b> Writing always carries a small risk for your toy, and your backup is the way back.</p></div></div>
+</div>
 
-<section class="window pink" id="help" aria-labelledby="h-help">
-  <h2 id="h-help" class="bar">help</h2>
-  <div class="in">
+<div class="row r3" id="saves">
+<section class="win "><header class="title"><i data-i="disk"></i><h2>what happens to my save?</h2><button type="button" class="b min" aria-label="Minimize or restore">_</button></header><div class="body"><dl class="qa"><div><dt><i data-i="yes" class="l"></i>You have Neon Planets</dt><dd>Choose keep saves in ParaLab and you carry on where you were: same Tama, same points.</dd></div>
+<div><dt><i data-i="no" class="l"></i>Your save is from another edition</dt><dd>It cannot move over. Those editions store saves in a different way, so you would start a new game.</dd></div>
+<div><dt><i data-i="back" class="l"></i>You want to go back</dt><dd>Write your backup again with ParaLab. That brings back the game and the save from that day.</dd></div></dl>
+<p>The ROM you build here has no save in it, not even yours. A fresh start asks for language, date and birthday.</p></div></section>
+</div>
+
+<div class="row r4">
+<section class="win dark" id="inside"><header class="title"><i data-i="note"></i><h2>planet.nfo</h2><button type="button" class="b min" aria-label="Minimize or restore">_</button></header><div class="body"><pre class="nlogo" aria-hidden="true">       ___                            __
+      /\_ \                          /\ \__              __
+ _____\//\ \      __      ___      __\ \ ,_\      ____  /\_\  _____
+/\ '__`\\ \ \   /'__`\  /' _ `\  /'__`\ \ \/     /\_ ,`\\/\ \/\ '__`\
+\ \ \L\ \\_\ \_/\ \L\.\_/\ \/\ \/\  __/\ \ \_  __\/_/  /_\ \ \ \ \L\ \
+ \ \ ,__//\____\ \__/.\_\ \_\ \_\ \____\\ \__\/\_\ /\____\\ \_\ \ ,__/
+  \ \ \/ \/____/\/__/\/_/\/_/\/_/\/____/ \/__/\/_/ \/____/ \/_/\ \ \/
+   \ \_\                                                        \ \_\
+    \/_/                                                         \/_/</pre>
+<p class="c">~ the nine planets edition ~ beta 6.1 ~</p>
+<div id="places"></div>
+<p class="rule" aria-hidden="true"></p>
+<dl class="nfo"><div><dt>six classic fields</dt><dd>Pick them from the New Tama planet, with their own scenery, food, kids, teens and grown-ups.</dd></div>
+<div><dt>room for 60 residents</dt><dd>Eight in each planet, Forest, Tropical and Ice. Four each in Land, Water and Sky.</dd></div>
+<div><dt>expansions</dt><dd>Forest, Tropical and Ice can grow too. They cost 10,000 points each in the Tamagotchi Lab shop.</dd></div>
+<div><dt>tama file</dt><dd>All nine places have a page, so you can collect everyone.</dd></div>
+<div><dt>six more missions</dt><dd>One for each field, 28 in total.</dd></div>
+<div><dt>self test</dt><dd>Checks the game, the save, the battery and the buttons. It only reads.</dd></div></dl>
+<p class="rule" aria-hidden="true"></p>
+<p class="c">greetz to x43x61x69, mameise, capybara,<br>and the fan who first showed a combined Paradise  <span class="nw">(^_^)/~~</span></p></div></section>
+</div>
+
+<div class="row r5">
+<section class="win " id="help"><header class="title"><i data-i="help"></i><h2>help me</h2><button type="button" class="b min" aria-label="Minimize or restore">_</button></header><div class="body">
     <details><summary>Where do I get the three files?</summary><p>From your own Neon Planets, Water and Glacier toys, with Read ROM in ParaLab. Nobody here can send you game files, so please do not ask for them or share them.</p></details>
     <details><summary>It says my file has been changed</summary><p>The builder only takes the exact games it was tested with. ParaLab's menu is removed for you, but other changes (translations, emulators, edited pictures) are not. Use the first backup you made.</p></details>
     <details><summary>The self test says OK WITH PARALAB</summary><p>That is a pass too. It means ParaLab changed something in the ROM while writing it.</p></details>
@@ -99,15 +141,22 @@
     <details><summary>Can I add downloaded Lab items?</summary><p>Not with ParaLab yet: it sees that this ROM is different and refuses. Up to 32 items fit instead of 40, and installing any ROM removes items 5 and up.</p></details>
     <details><summary>Playdates with older editions</summary><p>Your visiting Tama will probably look scrambled on their screen, because older editions cannot read how the pictures are packed here.</p></details>
     <details><summary>I found a bug</summary><p><a href="https://github.com/brokeharts/planet.zip/issues">Tell us on GitHub</a>. Say where you were, what you pressed, and what the self test shows. Please do not attach ROMs.</p></details>
-  </div>
-</section>
-</main>
+  </div></section>
+<div class="win pop e5"><header class="title"><i data-i="none"></i><b>???</b><button type="button" class="b x" aria-label="Close">x</button></header><div class="body"><p><i data-i="help" class="l"></i>why am i like this?</p><button type="button" class="k x">same</button></div></div>
+</div>
 
-<footer>
+<footer class="win"><div class="body">
   <p><b>planet.zip</b> is an unofficial fan project. It is not made, supported or approved by Bandai. Tamagotchi is a trademark of its owner, and product names here only say what this works with. This site holds no game files.</p>
   <p>Free software under GPL-3.0: <a href="https://github.com/brokeharts/planet.zip">source code</a>. The builder and the menu include parts of <a href="https://github.com/x43x61x69/ParaLab">ParaLab</a> 0.3.37 by x43x61x69, which grew from <a href="https://github.com/mameise/Paramix-Studio">Paramix Studio</a> by mameise. Thank you to both, to capybara, and to the fan who first showed a combined Paradise.</p>
-</footer>
-<div id="drop" hidden><b>Drop it!</b></div>
+<p class="btns"><a class="mini a" href="https://github.com/brokeharts/planet.zip"><b>GPL-3.0</b>free software</a><span class="mini b"><b>NO UPLOADS</b>runs in your tab</span><a class="mini c" href="https://x43x61x69.github.io/ParaLab/"><b>ParaLab</b>go say thanks</a><span class="mini d"><b>BACK UP!</b>then have fun</span></p></div></footer>
+</main>
+
+<div class="task" id="task"><button type="button" id="startB" class="k" aria-expanded="false" aria-controls="startM"><i data-i="planet"></i>start</button>
+<nav id="startM" hidden><b aria-hidden="true">planet.zip</b><div><a href="#build"><i data-i="zip"></i>build.exe</a><a href="#install"><i data-i="chip"></i>install.hlp</a><a href="#saves"><i data-i="disk"></i>my saves</a><a href="#inside"><i data-i="note"></i>planet.nfo</a><a href="#help"><i data-i="help"></i>help me</a><a href="#top"><i data-i="planet"></i>back to top</a></div></nav>
+<div class="tabs"><a href="#build">build.exe</a><a href="#install">install.hlp</a><a href="#saves">my saves</a><a href="#inside">planet.nfo</a><a href="#help">help me</a></div><time id="clock"></time></div>
+<div id="drop" hidden><b>drop it like it's 1999</b></div>
+<div id="crt" aria-hidden="true"></div>
+<script src="art.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

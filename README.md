@@ -33,7 +33,7 @@ with the menu `22e798d7f3a8609e0ecb3183f36faa35872a9502205995bc379e79f4588c7e2a`
 `docs/builder.js` is made by `BUFFER=/path/to/node_modules node web/bundle.cjs out/planet-zip.bin` (npm package `buffer` 6.0.3) after a build. It holds our code, the compiled
 program, the parts of ParaLab it needs, and check sums of the three games, but nothing out of the games. `web/shim.js` stands in for Node, `web/worker.js` checks files and builds.
 The bundle is only written when it gives the same two ROMs as Node does. The page takes only the three exact games it was tested with (ParaLab's menu is taken out first), and throws
-the result away when it is not the tested ROM bit for bit. `tests/page.js` uses the page like a visitor. Tried in Chromium.
+the result away when it is not the tested ROM bit for bit. The look (sky, egg, icons, ascii planets, windows) is drawn by `docs/art.js`. `tests/page.js` uses the page like a visitor. Tried in Chromium.
 
 A new ParaLab version: `.github/workflows/paralab.yml` opens an issue. The parts we use must be compared and all menu tests run again before the version is changed.
 
