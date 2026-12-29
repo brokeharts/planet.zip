@@ -95,7 +95,7 @@ void set_planet(u32 planet) {
 
 /* the spots for facilities: the game reads this copy of its table (three planets, 24 numbers each). New Tama's row follows the field that is home or looked at. */
 extern const u16 *const spots;
-static void copy_spots(void) {
+BEHIND(toy_get) static void copy_spots(void) {
   u32 field = place_shown(NEW_TAMA);
   for (int p = 0; p < 3; p++) for (int i = 0; i < 24; i++) SPOTS[24 * p + i] = spots[24 * (p == NEW_TAMA ? field : (u32)p) + i];
 }

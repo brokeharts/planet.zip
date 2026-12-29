@@ -1,0 +1,4 @@
+// what a My Lab gets: ParaLab's own converter for the My Lab must find nothing to repack
+const fs=require('fs');globalThis.crypto??=require('crypto').webcrypto;const S='./up_ParaLab/src/',C=globalThis.ParaLabCore=require(S+'core.js'),V=require(S+'visit.js');
+const u=(b,a)=>(b[a]|b[a+1]<<8|b[a+2]<<16|b[a+3]<<24)>>>0;
+for(const n of process.argv.slice(2)){const r={n,adults:0,sameParts:0,sameAll:0,err:{}};for(const f of fs.readdirSync('gh').filter(f=>f.startsWith(n+'.'))){const b=fs.readFileSync('gh/'+f);for(let i=0;i<b.length;i+=0x1b008){const g=new Uint8Array(0x20000);g.set(b.subarray(i+8,i+0x1b008));try{const x=V.buildLabRelease(g,C);r.adults++;const e=u(g,0x10c);if(u(x,0x10c)===e&&Buffer.compare(x.subarray(0x1d34,e),g.subarray(0x1d34,e))===0)r.sameParts++;if(Buffer.compare(x.subarray(0,e),g.subarray(0,e))===0)r.sameAll++;}catch(e){const m=String(e.message);r.err[m]=(r.err[m]||0)+1}}}console.log(JSON.stringify(r))}

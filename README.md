@@ -9,7 +9,8 @@ the three Neon planets plus the six classic fields, chosen from New Tama on the 
 
 Works on any edition of the regular Tamagotchi Paradise (not the My Lab): the ROM is based on Neon Planets, so the toy becomes a Neon Planets with nine places.
 
-Status: version 6.1 (this one) runs on real devices: Glacier and Land (self test ALL OK on both) and Water (self test not run yet). Other editions have not been reported.
+Status: version 6.1 (on the website) runs on real devices: Glacier and Land (self test ALL OK on both), Water and Tropical (self test not run yet). Other editions have not been reported.
+The source here is version 6.2, which has not run on a real device yet.
 A new game has to reach level 4 before the galaxy map, and with it the self test, can be opened.
 
 ## Build
@@ -26,8 +27,8 @@ A new game has to reach level 4 before the galaxy map, and with it the self test
 3. Install clang, lld, llvm and Node. Then `node build.cjs out/planet-zip.bin` and `node check.cjs out/planet-zip.bin`.
 4. For ParaLab's menu inside the game: `node menu.cjs out/planet-zip.bin out/planet-zip-menu.bin` (see below why not with ParaLab's own app).
 
-A correct build of this version has sha256 `2887aa7b10d83ff6c928f869f121c9859f09896170470fd725e1c7b9415f00f7`,
-with the menu `22e798d7f3a8609e0ecb3183f36faa35872a9502205995bc379e79f4588c7e2a`.
+A correct build of this version has sha256 `5aa809fdb3b2b555816abb6bbbbf7f465cf148c9dca1041e26b51e4a49e461bb`,
+with the menu `b90aa926de98ef5aabc03eb1f396e801aaf887d63816481034c61ffa51f9a4a9`.
 
 ## Website
 
@@ -115,7 +116,7 @@ On the galaxy map (Galaxy > PLANET) hold **A** for four seconds. The screen that
 
 - reads the whole game memory (the program, then pictures and sounds) and compares it with two sums stored by the builder,
 - looks whether the save has a good copy, and shows the battery voltage,
-- shows the version of this ROM (V6.1) in its title,
+- shows the version of this ROM (V6.2) in its title,
 - marks A, B, C, the dial (both ways) and the dial push as they arrive.
 
 `docs/selftest.gif` shows how it is done (the map in it is our own drawing, the test screen comes from the simulator). Everything green gives "ALL OK!". A damaged part gives a red ERROR and a number. The test only reads, it never writes.
@@ -144,17 +145,22 @@ routine, does not offer to build its TAMA editor in, and leaves the menu of `men
 Checked with the menu's own program: all 219 characters in four combinations of body, eyes and colour, and all 393 items look the same as in Neon Planets.
 In the simulator the menu was opened in the game, changed the Tama, the planet and the Tama File, and the game went on with it.
 
-## Playdates with older editions (known limit, read from the programs, not tried)
+## Playdates with a My Lab and older editions
 
-A playdate sends the pictures of the Tama as they are stored. Ours are packed as LZ4 to make room. Neon Planets can unpack that, the earlier editions
-(checked: Water and Glacier) have no code for it, so there the visiting Tama probably looks scrambled.
+A playdate sends the pictures of the Tama as they are stored. Ours are packed as LZ4 to make room. Only the program of Neon Planets can unpack that, so up to
+version 6.1 a visiting Tama looked scrambled on a My Lab (reported by a player) and, by their programs, on Water and Glacier.
+
+Version 6.2 packs the six pictures of the Tama as RLE while the visit is made (`src/send.c`), as the original game stores them. Tried so far in the simulator and on the
+routine itself: 219 characters, each with its own eyes and with somebody else's: all 2628 pictures have the pixels and colours of 6.1, all check sums are right, everything
+fits, and ParaLab's converter for the My Lab finds nothing to change. **Not tried between two real devices yet.** The records of the residents (only eyes) stay below their 16 KB.
+`tests/ghost62.py` makes the records, `tests/cmp62.cjs` and `tests/lab62.cjs` compare them, `tests/whole62.py` with `tests/rec62.cjs` does it in the whole game.
 
 ## Parts
 
 | path | what |
 |---|---|
 | `build.cjs`, `build.sh`, `src/cards.cjs` | the builder |
-| `src/entry.S`, `src/game.h`, `src/book.c`, `src/grow.c`, `src/expand.c`, `src/foods.c`, `src/homes.c`, `src/file.c`, `src/missions.c`, `src/tester.c` | the small program added to the game |
+| `src/entry.S`, `src/game.h`, `src/book.c`, `src/grow.c`, `src/expand.c`, `src/foods.c`, `src/homes.c`, `src/file.c`, `src/missions.c`, `src/tester.c`, `src/send.c` | the small program added to the game |
 | `menu.cjs` | builds ParaLab's menu in, with right pictures |
 | `check.cjs` | compares every picture and movie in a built ROM with the originals |
 | `tests/` | logic tests (`*_test.py`) and simulator tests (`full.sh` runs all of those) |

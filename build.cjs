@@ -379,7 +379,7 @@ if (require.main === module) {
   const AT_NAME = Object.fromEntries(['latest', 'count', 'id', 'move_in', 'check', 'address', 'size', 'figure'].map(n => [n, 'homes_' + n]));
   // ---- residents of the fields (src/homes.c), the Tama File and the outdoor toys (src/file.c): these functions take the place of the game's own
   for (const l of fs.readFileSync(path.join(__dirname, 'out/at.txt'), 'utf8').trim().split('\n')) { const [n, a, room] = l.split(' '), was = { latest: '80b584b0', count: '85b08df8', id: '82b08df8', move_in: '80b584b0', check: '80b586b0', address: '80b582b0', size: '80b582b0', figure: '82b0adf8',
-      file_new: '80b586b0', file_known: '80b586b0', file_seen: '80b586b0', file_add: '80b586b0', file_fill: '83b08df8', file_count: '81b08df8', file_id: '81b08df8', toy_count: '83b08df8', toy_get: '83b08df8', toy_set: '83b08df8', toy_clear: '83b08df8', toys_home: '80b586b0', mission_check: '80b59ab0' }[n], b = new Uint8Array(fs.readFileSync(path.join(__dirname, 'out/at.' + n + '.bin')));
+      file_new: '80b586b0', file_known: '80b586b0', file_seen: '80b586b0', file_add: '80b586b0', file_fill: '83b08df8', file_count: '81b08df8', file_id: '81b08df8', toy_count: '83b08df8', toy_get: '83b08df8', toy_set: '83b08df8', toy_clear: '83b08df8', toys_home: '80b586b0', mission_check: '80b59ab0', send_unpack: '80b586b0', send_out: '80b50220', send_pack: '08443c90' }[n], b = new Uint8Array(fs.readFileSync(path.join(__dirname, 'out/at.' + n + '.bin')));
     expect(rom, +a, was); if (!b.length || b.length > +room) throw new Error('length of ' + n); if ((sym[AT_NAME[n] || n] & ~1) !== +a) throw new Error(n + ' does not begin at its address'); rom.set(b, fl(+a)); }
   calls('homes_all', 0x10019A7C, 0x10011876);
   swap(0x10019B5E, '9df94f1040f29420c1f6000000eb810000f50270', '9df94f0000bf00bf00bf00bf00bf00bf00bf00bf'); bl(rom, 0x10019B62, sym.list_shown); swap(0x10042BE6, '01f50271', '00bf00bf'); bl(rom, 0x10042BE6, sym.list_here);
@@ -410,6 +410,8 @@ if (require.main === module) {
     for (const a of [0x10000B46, 0x10000B9C, 0x10000BEE, 0x10000C48, 0x10003404]) swap(a, '2728', '1f28'); swap(0x10003630, '2828', '2028'); swap(0x10000CAA, '2729', '1f29'); if (outParts.length) throw new Error('pictures where the Lab items go'); }
   // ---- the self test (src/tester.c) in place of the developer's screen 21: more memory, its buttons, its drawing, and home instead of the developer's menu
   swap(0x1000F074, '2420', '3820'); calls('test_step', 0x100779E0, 0x100779CC); { const o = fl(0x100967B8); if (u32(rom, o) !== 0x1000EF61) throw new Error('screen 21'); w32(rom, o, sym.test_draw | 1); };
+  // ---- visits, Lab invitation, homes: a Tama's pictures leave in the packing that every edition reads (src/send.c)
+  expect(rom, 0x10092F0E, '4e983d905998'); w16(rom, fl(0x10092F0E), 0x4668); bl(rom, 0x10092F10, sym.send_picture); skip(0x10092F14, 0x10093016);   // mov r0,sp
   // ParaLab's own menu cannot read our packing, yet ParaLab would put it in the place of a menu made by menu.cjs whenever it writes the ROM. It offers its TAMA editor only where a
   // certain routine looks exactly as it knows it. So that routine gets another way to do nothing (nop for a jump to the next line): the editor comes from menu.cjs only.
   swap(0x1003803E, 'ffe7', '00bf');

@@ -41,7 +41,7 @@ u32 winner(void) {
   return best;
 }
 /* bad care for too long: the notes of the winner are lost */
-void drop_winner(void) {
+BEHIND(toy_clear) void drop_winner(void) {
   u32 p = winner(); int all = HISTORY_N, left = 0;
   if (p == NONE) return;
   for (int i = 0; i < all && i < NOTES; i++) if (HISTORY(i) != p) { HISTORY(left) = HISTORY(i); left++; }
@@ -54,7 +54,7 @@ void teen_table(u16 *to, const void *from, int size) { copy(to, from, size); int
 void adult_table(u16 *to, const void *from, int size) { copy(to, from, size); int f = field(); if (f >= 0) copy(to + 16, ADULT[f], 32); }
 
 /* which of the place's three food lines was eaten most: 0-2, or 3 */
-u32 food_line(void) {
+BEHIND(file_known) u32 food_line(void) {
   int f = field(), n[3], base = f < 0 ? 18 + 3 * PLANET : 3 * f, all = FOOD_N;
   n[0] = n[1] = n[2] = 0;
   for (int i = 0; i < all && i < 4; i++) {
