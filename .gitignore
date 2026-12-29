@@ -3,3 +3,4 @@ roms
 *.bin
 *.png
 *.gif
+!docs/selftest.gif

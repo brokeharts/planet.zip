@@ -90,14 +90,14 @@
  |____________|
  /::::::::::::\</pre><div>
 <h3>put it on your tama</h3>
-<p><b>Any edition of the regular Tamagotchi Paradise will do.</b> The new game is based on Neon Planets, so your toy turns into a Neon Planets with nine places. It is running on a real Glacier toy. The other editions should work the same way, but nobody has reported back from them yet. It is not for the My Lab.</p>
+<p><b>Any edition of the regular Tamagotchi Paradise will do.</b> The new game is based on Neon Planets, so your toy turns into a Neon Planets with nine places. It runs on real Glacier, Land and Water toys so far. The other editions should work the same way. It is not for the My Lab.</p>
 <p>The writing is done by <a href="https://x43x61x69.github.io/ParaLab/">ParaLab</a>, a free tool by x43x61x69. You need a USB-UART adapter connected to your Tama. New to this? Start with <a href="https://x43x61x69.github.io/ParaLab/#guide-demos">ParaLab's guide</a>.</p>
 <ol class="steps">
 <li><b>Back up.</b> Connect your Tama, open Device Console and choose Read ROM. Keep that file somewhere safe.</li>
 <li><b>Open.</b> In Workspace, choose Open ROM and pick the file you built here.</li>
 <li><b>Leave the Menu page alone.</b> Your options are already in. "Tamagotchi Editor" looks greyed out, and that is normal.</li>
 <li><b>Write.</b> Is your toy running Neon Planets now? Leave "Keep saves" ticked. Is it another edition? Untick "Keep saves", or ParaLab will stop. Then press Write, and do not unplug anything until it says it is done.</li>
-<li><b>Test.</b> On the galaxy map (Galaxy, then PLANET) hold A for four seconds. You want to see ALL OK!</li>
+<li><b>Test.</b> On the galaxy map (Galaxy, then PLANET) hold A for four seconds. You want to see ALL OK! Started a new game? The galaxy map opens at level 4, so you can run the test then.<details class="show"><summary>show me how</summary><img src="selftest.gif" width="384" height="428" loading="lazy" alt="The self test: go to PLANET, hold A for four seconds, wait for the check, press A, B and C, turn the dial both ways and push it in. The screen says ALL OK!"></details></li>
 </ol></div></div></div></section>
 <div class="win warnbox"><header class="title red"><b>!! read this !!</b></header><div class="body"><p><i data-i="warn" class="l"></i><b>Make a full backup first.</b> Writing always carries a small risk for your toy, and your backup is the way back.</p></div></div>
 </div>
@@ -137,6 +137,8 @@
     <details><summary>Where do I get the three files?</summary><p>From your own Neon Planets, Water and Glacier toys, with Read ROM in ParaLab. Nobody here can send you game files, so please do not ask for them or share them.</p></details>
     <details><summary>My toy is not a Neon Planets. Can I use this?</summary><p>Yes, any edition of the regular Paradise. You still need all three files (Neon Planets, Water and Glacier) to build the ROM. Your toy becomes a Neon Planets with nine places, and you start a new game.</p></details>
     <details><summary>It says my file has been changed</summary><p>The builder only takes the exact games it was tested with. ParaLab's menu is removed for you, but other changes (translations, emulators, edited pictures) are not. Use the first backup you made.</p></details>
+    <details><summary>I cannot open the self test yet</summary><p>A new game starts without the galaxy map. Play until level 4 and try again. Nothing is broken.</p></details>
+    <details><summary>The self test never says ALL OK</summary><p>Wait until GAME, PICTURES and SAVE are done. Then press A, B and C, turn the dial left and right, and push it in. The answer only comes after all of them. If a line says ERROR, tell us.</p></details>
     <details><summary>The self test says OK WITH PARALAB</summary><p>That is a pass too. It means ParaLab changed something in the ROM while writing it.</p></details>
     <details><summary>Building is slow, or stops</summary><p>Use a computer, not a phone, and close other heavy tabs. It needs a lot of memory. If it stops, reload the page and try again.</p></details>
     <details><summary>Can I add downloaded Lab items?</summary><p>Not with ParaLab yet: it sees that this ROM is different and refuses. Up to 32 items fit instead of 40, and installing any ROM removes items 5 and up.</p></details>

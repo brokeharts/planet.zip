@@ -9,7 +9,8 @@ the three Neon planets plus the six classic fields, chosen from New Tama on the 
 
 Works on any edition of the regular Tamagotchi Paradise (not the My Lab): the ROM is based on Neon Planets, so the toy becomes a Neon Planets with nine places.
 
-Status: version 6.1 (this one) is installed on a real Glacier device and its self test says ALL OK. No other edition has been tried on real hardware yet.
+Status: version 6.1 (this one) runs on real devices: Glacier and Land (self test ALL OK on both) and Water (self test not run yet). Other editions have not been reported.
+A new game has to reach level 4 before the galaxy map, and with it the self test, can be opened.
 
 ## Build
 
@@ -117,7 +118,7 @@ On the galaxy map (Galaxy > PLANET) hold **A** for four seconds. The screen that
 - shows the version of this ROM (V6.1) in its title,
 - marks A, B, C, the dial (both ways) and the dial push as they arrive.
 
-Everything green gives "ALL OK!". A damaged part gives a red ERROR and a number. The test only reads, it never writes.
+`docs/selftest.gif` shows how it is done (the map in it is our own drawing, the test screen comes from the simulator). Everything green gives "ALL OK!". A damaged part gives a red ERROR and a number. The test only reads, it never writes.
 C twice, or a minute without a button, leaves it. It uses the place of a developer's screen (number 21) that the game never opens.
 
 `menu.cjs` stores new sums, so the test also says ALL OK with that menu. When ParaLab's own app builds the menu in, the lines say EDITED and the result
