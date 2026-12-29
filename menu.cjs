@@ -44,7 +44,11 @@ const read = f => new Uint8Array(fs.readFileSync(path.join(DEV, f)));
 const OPTIONS = { appsOnly: true, bag: true, neonTama: true, autopilot: true, infiniteFuel: true, keepAwake: true, singleSlotToys: true, eggHunt: true, neonTravel: true, pointsLock: true };
 function build(rom, options = OPTIONS) {
   const emb = { feld: fixedMenu(read('feld.bin')), stub: read('stub_feld_tpl.bin'), care: read('paradise-care.bin') };
-  return sealed(ParaLabFeld.feldApply(rom, options, ParaLabFeld.feldSlots(rom, emb.stub), emb, ParaLabEmu));
+  const p = 0x4903E, was = (at, a, b) => { if (rom[at] !== a[0] || rom[at + 1] !== a[1]) throw new Error('not a planet.zip ROM'); rom[at] = b[0]; rom[at + 1] = b[1]; };
+  rom = rom.slice(); was(p, [0x00, 0xBF], [0xFF, 0xE7]);                 // the mark of build.cjs, see there
+  rom = ParaLabFeld.feldApply(rom, options, ParaLabFeld.feldSlots(rom, emb.stub), emb, ParaLabEmu);
+  was(0x49060, [0x00, 0xBF], [0xC0, 0x46]);                              // and the same kind of mark in the routine as the menu has changed it: ParaLab leaves this menu alone
+  return sealed(rom);
 }
 /** New sums for the self test (src/tester.c, build.cjs), so that it says ALL OK with this menu in, and still finds damage. Other ROMs stay as they are. */
 function sealed(rom) {

@@ -407,6 +407,9 @@ if (require.main === module) {
     for (const a of [0x10000B46, 0x10000B9C, 0x10000BEE, 0x10000C48, 0x10003404]) swap(a, '2728', '1f28'); swap(0x10003630, '2828', '2028'); swap(0x10000CAA, '2729', '1f29'); if (outParts.length) throw new Error('pictures where the Lab items go'); }
   // ---- the self test (src/tester.c) in place of the developer's screen 21: more memory, its buttons, its drawing, and home instead of the developer's menu
   swap(0x1000F074, '2420', '3820'); calls('test_step', 0x100779E0, 0x100779CC); { const o = fl(0x100967B8); if (u32(rom, o) !== 0x1000EF61) throw new Error('screen 21'); w32(rom, o, sym.test_draw | 1); };
+  // ParaLab's own menu cannot read our packing, yet ParaLab would put it in the place of a menu made by menu.cjs whenever it writes the ROM. It offers its TAMA editor only where a
+  // certain routine looks exactly as it knows it. So that routine gets another way to do nothing (nop for a jump to the next line): the editor comes from menu.cjs only.
+  swap(0x1003803E, 'ffe7', '00bf');
   rom.fill(0xFF, 0xD86000, 0xF00000);   // no save of the dump's owner: a new install starts with the game's own setup (language, date, birthday). "Keep saves" keeps the device's
   { const [T, S] = [[[0x11000, 0xBFFF0], [0xC0000, 0xD85000]], []]; for (const [a, b] of T) { let h = 0; for (let p = a; p < b; p += 4) h = Math.imul(h ^ u32(rom, p), 0x01000193) >>> 0; S.push(h); } S.forEach((h, i) => w32(rom, 0xBFFF0 + 4 * i, h)); }
   fs.writeFileSync(process.argv[2], rom);

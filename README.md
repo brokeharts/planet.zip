@@ -7,9 +7,8 @@ the three Neon planets plus the six classic fields, chosen from New Tama on the 
 
 **This repository holds only our own code. It never contains game files, dumps or finished ROMs** (see `.gitignore`).
 
-Status: version 4 is installed on a real Tamagotchi Paradise (Neon Planets) and works; its self test says ALL OK. Version 5 added the nine places
-in the Tama File and outdoor toys of their own for the fields. Version 6 (this one) adds a mission for every field and ParaLab's menu with right pictures.
-Versions 5 and 6 have run in the simulator so far.
+Status: version 6 is installed on a real Tamagotchi Paradise (Neon Planets) and works. Version 6.1 (this one) is the same game; it only keeps ParaLab's
+app from replacing the menu with right pictures (see "ParaLab's menu"). 6.1 itself has run in the simulator so far.
 
 ## Build
 
@@ -25,8 +24,8 @@ Versions 5 and 6 have run in the simulator so far.
 3. Install clang, lld, llvm and Node. Then `node build.cjs out/planet-zip.bin` and `node check.cjs out/planet-zip.bin`.
 4. For ParaLab's menu inside the game: `node menu.cjs out/planet-zip.bin out/planet-zip-menu.bin` (see below why not with ParaLab's own app).
 
-A correct build of this version has sha256 `ac368b55f2bed6ecbe9fa74cfc9eaf0242a14c8f87274ce75313320faad9175d`,
-with the menu `4c7983ce1c075b3cc43ea8573b48ca8ae5cc05c7b7c02a9ada11dfaa12a9828b`.
+A correct build of this version has sha256 `2887aa7b10d83ff6c928f869f121c9859f09896170470fd725e1c7b9415f00f7`,
+with the menu `22e798d7f3a8609e0ecb3183f36faa35872a9502205995bc379e79f4588c7e2a`.
 
 ## Expansions
 
@@ -103,7 +102,7 @@ On the galaxy map (Galaxy > PLANET) hold **A** for four seconds. The screen that
 
 - reads the whole game memory (the program, then pictures and sounds) and compares it with two sums stored by the builder,
 - looks whether the save has a good copy, and shows the battery voltage,
-- shows the version of this ROM (V6) in its title,
+- shows the version of this ROM (V6.1) in its title,
 - marks A, B, C, the dial (both ways) and the dial push as they arrive.
 
 Everything green gives "ALL OK!". A damaged part gives a red ERROR and a number. The test only reads, it never writes.
@@ -120,9 +119,14 @@ numbers 195-224 in the file. In the game those numbers belong to others, so the 
 (`own_figure` in `src/entry.S`).
 
 The menu reads the pictures of the Tamas and of most items only in packings that have a label or are not LZ4. Ours are LZ4 without a label (that is what
-the game itself reads), so a menu that was built in with ParaLab's own app shows noise there. Names, points and switches work.
+the game itself reads), so ParaLab's own menu would show noise there.
 `menu.cjs` builds the menu in with the fix: 24 bytes more in the menu's program, two flags and the list of the preview pictures. The pictures in the ROM,
 in the saves and in playdates stay as they are. It is made for v0.3.37 and stops with a message when ParaLab is another version.
+
+ParaLab's app compares the menu in a ROM with its own and replaces a different one when it writes or saves the ROM. Up to version 6 that brought the
+noise back. Since 6.1 one do-nothing instruction in the game's routine for looks (0x4903E, with the menu 0x49060) is written in another way. ParaLab then does not know the
+routine, does not offer to build its TAMA editor in, and leaves the menu of `menu.cjs` alone. The other options can still be built in with ParaLab's app; for the TAMA editor use
+`menu.cjs`. To change the options of a ROM that has the menu, start again from the ROM without it. `tests/kept.cjs ROM` says whether ParaLab would replace the menu.
 
 Checked with the menu's own program: all 219 characters in four combinations of body, eyes and colour, and all 393 items look the same as in Neon Planets.
 In the simulator the menu was opened in the game, changed the Tama, the planet and the Tama File, and the game went on with it.
