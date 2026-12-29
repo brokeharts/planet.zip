@@ -1,4 +1,4 @@
-# the baked look of a child (body, eyes, colour): Ice game / Neon against Ultimate, byte for byte.  bake.py FAMILY SEED N
+# the baked look of a child (body, eyes, colour): Ice game / Neon against planet.zip, byte for byte.  bake.py FAMILY SEED N
 from homes_bench import F; import struct,sys,random
 class M(F):
     def __init__(s,rom,ram,A):

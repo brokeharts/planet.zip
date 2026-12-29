@@ -1,4 +1,4 @@
-/* Tamagotchi Paradise Ultimate: every field has residents of its own.
+/* planet.zip: every field has residents of its own.
  * The game has 24 homes, eight for each planet, and knows a resident by one number (its home): record in the flash = home,
  * character = 60098 + home, figure = 220 + home. The fields get 36 more homes, numbers 128-163: four each in Land, Water and Sky
  * (they have no second area), eight each in Jade Forest, Tropical and Glacier.

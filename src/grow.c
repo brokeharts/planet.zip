@@ -1,4 +1,4 @@
-/* Tamagotchi Paradise Ultimate: growing up in the six classic fields of New Tama.
+/* planet.zip: growing up in the six classic fields of New Tama.
  * The game's own rules, but for nine places instead of three planets:
  *   baby -> kid    every 15 minutes in a place is noted; the first place with four notes decides (after twelve notes at the latest)
  *   kid            one hour in another place turns it into that place's kid, and its food notes start again

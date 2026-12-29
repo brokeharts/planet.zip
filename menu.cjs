@@ -1,4 +1,4 @@
-// menu.cjs ROM.bin OUT.bin : builds ParaLab's menu into a finished Paradise Ultimate ROM, with a working TAMA preview.
+// menu.cjs ROM.bin OUT.bin : builds ParaLab's menu into a finished planet.zip ROM, with a working TAMA preview.
 //
 // ParaLab 0.3.37 does the work (PARALAB=/path/to/ParaLab/src/). Its menu shows a Tama by reading the packed picture straight from the
 // ROM. It knows the RLE forms and an LZ4 form with a label in front; the pictures of this ROM are in Neon's own LZ4 form, without label.

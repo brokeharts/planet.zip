@@ -1,4 +1,4 @@
-// Tamagotchi Paradise Ultimate: builds a new ROM from the user's own Neon Planets, Water and Glacier ROMs.
+// planet.zip: builds a new ROM from the user's own Neon Planets, Water and Glacier ROMs.
 // usage: node build.cjs OUT.bin        (ROMs are read from ./roms, nothing from them is stored in this file)
 const fs = require('fs'), path = require('path');
 const P = process.env.PARALAB || '/tmp/claude-0/-home-user/7f3ac21b-a34b-573d-9291-f22cd3c7d784/scratchpad/ult/up_ParaLab/src/';

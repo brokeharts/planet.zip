@@ -1,4 +1,4 @@
-/* Tamagotchi Paradise Ultimate: choosing a field of New Tama.
+/* planet.zip: choosing a field of New Tama.
  * On the galaxy map (Galaxy > PLANET) choosing New Tama opens a picker with New Tama itself and the six classic fields.
  * It is the game's own picker, the one that TRAVEL uses: same card, name strip, arrows, sliding, fades and sounds.
  * A or the dial: next. B or dial push: go. C: back to the map. The trip itself, and Cosmic and Tama, stay the game's own. */

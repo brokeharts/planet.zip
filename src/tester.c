@@ -1,4 +1,4 @@
-/* Tamagotchi Paradise Ultimate: the self test. Galaxy map, hold A for four seconds.
+/* planet.zip: the self test. Galaxy map, hold A for four seconds.
  * It takes the place of a small developer's screen that the game never opens (number 21, "TEST TCP ID"), and writes text with
  * the game's own small letters. It reads the whole game memory with the routine of the factory's ROM TEST and compares it with
  * two sums that the builder stored, looks whether the save has a good copy, and shows which buttons arrived.

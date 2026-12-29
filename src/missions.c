@@ -1,4 +1,4 @@
-/* Tamagotchi Paradise Ultimate: a mission for every field, "KINDS OF TAMAS IN LAND" and so on, as in the field's own edition.
+/* planet.zip: a mission for every field, "KINDS OF TAMAS IN LAND" and so on, as in the field's own edition.
  * The game has 22 missions; its three words of flags (cleared, looked at, rewarded) have room for 32. Numbers 22-27 are the fields.
  * They are counted from the Tama File, so the save needs nothing new. The four lists of the missions are made by the builder. */
 #include "game.h"

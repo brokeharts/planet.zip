@@ -1,4 +1,4 @@
-/* Tamagotchi Paradise Ultimate: every classic field has the foods of its own edition.
+/* planet.zip: every classic field has the foods of its own edition.
  *   hunting   the builder gives each field its own row (build.cjs, list l5)
  *   cooking   in a field, New Tama's four recipes are the field's four
  *   shop      in a field, the field's four dishes are sold in place of New Tama's four

@@ -1,4 +1,4 @@
-/* Tamagotchi Paradise Ultimate: "Expansion" for Jade Forest, Tropical and Glacier.
+/* planet.zip: "Expansion" for Jade Forest, Tropical and Glacier.
  * In their own edition these three fields have a second area that the Lab shop sells, like the three planets here.
  * The shop gets three more cards; every place has its own expansion. Land, Water and Sky never had one. */
 #include "game.h"

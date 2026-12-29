@@ -1,4 +1,4 @@
-# same screens in Ultimate and in Ultimate with ParaLab's menu (all options), for kids/teens/adults of old and new fields
+# same screens in planet.zip and in planet.zip with ParaLab's menu (all options), for kids/teens/adults of old and new fields
 from g import *
 from tables import *
 import glob,os,sys

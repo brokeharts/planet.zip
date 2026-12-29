@@ -1,4 +1,4 @@
-/* Tamagotchi Paradise Ultimate: the Tama File knows all nine places, and every field has its own outdoor toys.
+/* planet.zip: the Tama File knows all nine places, and every field has its own outdoor toys.
  * The game's catalogue is three lists (Cosmic, New Tama, Tama) with two numbers each: known, and looked at. The fields get the
  * same. Their characters are numbered without gaps, so no list is needed: one kid, four teens, sixteen adults, one secret.
  * The place picker keeps its three rows and gets three pages: the planets, the old fields, the new fields.

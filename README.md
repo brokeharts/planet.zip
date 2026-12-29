@@ -1,4 +1,6 @@
-# Tamagotchi Paradise Ultimate
+# planet.zip
+
+An unofficial fan project for the Tamagotchi Paradise. It is not made, supported or approved by Bandai; the names of its products only say what this works with.
 
 Builds one game for the regular Tamagotchi Paradise from the owner's own three dumps (Neon Planets, Water, Glacier):
 the three Neon planets plus the six classic fields, chosen from New Tama on the galaxy map.
@@ -20,8 +22,8 @@ Versions 5 and 6 have run in the simulator so far.
    | glacier.bin | `9bad656b76c4` |
 
 2. Get ParaLab v0.3.37 (github.com/x43x61x69/ParaLab, commit `e1b3a44`) and set `PARALAB=/path/to/ParaLab/src/`.
-3. Install clang, lld, llvm and Node. Then `node build.cjs out/ultimate.bin` and `node check.cjs out/ultimate.bin`.
-4. For ParaLab's menu inside the game: `node menu.cjs out/ultimate.bin out/ultimate-menu.bin` (see below why not with ParaLab's own app).
+3. Install clang, lld, llvm and Node. Then `node build.cjs out/planet-zip.bin` and `node check.cjs out/planet-zip.bin`.
+4. For ParaLab's menu inside the game: `node menu.cjs out/planet-zip.bin out/planet-zip-menu.bin` (see below why not with ParaLab's own app).
 
 A correct build of this version has sha256 `ac368b55f2bed6ecbe9fa74cfc9eaf0242a14c8f87274ce75313320faad9175d`,
 with the menu `4c7983ce1c075b3cc43ea8573b48ca8ae5cc05c7b7c02a9ada11dfaa12a9828b`.
