@@ -7,8 +7,8 @@ the three Neon planets plus the six classic fields, chosen from New Tama on the 
 
 **This repository holds only our own code. It never contains game files, dumps or finished ROMs** (see `.gitignore`).
 
-Status: version 6 is installed on a real Tamagotchi Paradise (Neon Planets) and works. Version 6.1 (this one) is the same game; it only keeps ParaLab's
-app from replacing the menu with right pictures (see "ParaLab's menu"). 6.1 itself has run in the simulator so far.
+Status: version 6.1 (this one) is installed on a real Tamagotchi Paradise (Neon Planets) and its self test says ALL OK. It is the same game as version 6; it only keeps ParaLab's
+app from replacing the menu with right pictures (see "ParaLab's menu").
 
 ## Build
 
