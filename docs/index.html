@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; worker-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
 <title>planet.zip ~ nine planets in one egg</title>
-<meta name="description" content="A free fan-made builder. Drop your own three game files and get one ROM with nine places for your Neon Planets device. Everything runs in your browser.">
+<meta name="description" content="A free fan-made builder. Drop your own three game files and get one ROM with nine places for your Tamagotchi Paradise, whatever edition it is. Everything runs in your browser.">
 <link rel="icon" href="icon.svg">
 <link rel="stylesheet" href="style.css">
 </head>
@@ -36,7 +36,7 @@
   <section class="win " id="welcome"><header class="title"><i data-i="note"></i><h2>welcome.txt</h2><button type="button" class="b min" aria-label="Minimize or restore">_</button></header><div class="body"><div class="menu" aria-hidden="true"><span><u>F</u>ile</span><span><u>E</u>dit</span><span><u>S</u>earch</span><span><u>H</u>elp</span></div>
 <div class="paper"><p>hi!! welcome to my planet  <span class="nw">( ・ω・)ノ</span></p>
 <p>planet.zip puts <b>nine places to live</b> into one Tamagotchi Paradise: the three Neon planets and the six classic fields.</p>
-<p>you bring the three game files from your own toys. your browser does the rest. nothing gets uploaded.</p>
+<p>it works on any edition of the regular Paradise. you bring three game files from your own toys. your browser does the rest, and nothing gets uploaded.</p>
 <p class="dim">.:*~*:._.:*~*:._.:*~*:._.:*~*:.</p>
 <p><a class="k big" href="#build">&gt;&gt; build my rom &lt;&lt;</a> <span class="nw">beta 6.1</span></p></div></div></section>
   <div class="egg" id="egg">
@@ -90,22 +90,22 @@
  |____________|
  /::::::::::::\</pre><div>
 <h3>put it on your tama</h3>
-<p>Made for a <b>Neon Planets</b> device. Other editions have not been tested.</p>
+<p><b>Any edition of the regular Tamagotchi Paradise will do.</b> The new game is based on Neon Planets, so your toy turns into a Neon Planets with nine places. It is running on a real Glacier toy. The other editions should work the same way, but nobody has reported back from them yet. It is not for the My Lab.</p>
 <p>The writing is done by <a href="https://x43x61x69.github.io/ParaLab/">ParaLab</a>, a free tool by x43x61x69. You need a USB-UART adapter connected to your Tama. New to this? Start with <a href="https://x43x61x69.github.io/ParaLab/#guide-demos">ParaLab's guide</a>.</p>
 <ol class="steps">
 <li><b>Back up.</b> Connect your Tama, open Device Console and choose Read ROM. Keep that file somewhere safe.</li>
 <li><b>Open.</b> In Workspace, choose Open ROM and pick the file you built here.</li>
 <li><b>Leave the Menu page alone.</b> Your options are already in. "Tamagotchi Editor" looks greyed out, and that is normal.</li>
-<li><b>Write.</b> Press Write and keep your saves. Do not unplug anything until it says it is done.</li>
+<li><b>Write.</b> Is your toy running Neon Planets now? Leave "Keep saves" ticked. Is it another edition? Untick "Keep saves", or ParaLab will stop. Then press Write, and do not unplug anything until it says it is done.</li>
 <li><b>Test.</b> On the galaxy map (Galaxy, then PLANET) hold A for four seconds. You want to see ALL OK!</li>
 </ol></div></div></div></section>
 <div class="win warnbox"><header class="title red"><b>!! read this !!</b></header><div class="body"><p><i data-i="warn" class="l"></i><b>Make a full backup first.</b> Writing always carries a small risk for your toy, and your backup is the way back.</p></div></div>
 </div>
 
 <div class="row r3" id="saves">
-<section class="win "><header class="title"><i data-i="disk"></i><h2>what happens to my save?</h2><button type="button" class="b min" aria-label="Minimize or restore">_</button></header><div class="body"><dl class="qa"><div><dt><i data-i="yes" class="l"></i>You have Neon Planets</dt><dd>Choose keep saves in ParaLab and you carry on where you were: same Tama, same points.</dd></div>
-<div><dt><i data-i="no" class="l"></i>Your save is from another edition</dt><dd>It cannot move over. Those editions store saves in a different way, so you would start a new game.</dd></div>
-<div><dt><i data-i="back" class="l"></i>You want to go back</dt><dd>Write your backup again with ParaLab. That brings back the game and the save from that day.</dd></div></dl>
+<section class="win "><header class="title"><i data-i="disk"></i><h2>what happens to my save?</h2><button type="button" class="b min" aria-label="Minimize or restore">_</button></header><div class="body"><dl class="qa"><div><dt><i data-i="yes" class="l"></i>Your toy runs Neon Planets</dt><dd>Leave "Keep saves" ticked in ParaLab and you carry on where you were: same Tama, same points.</dd></div>
+<div><dt><i data-i="no" class="l"></i>Your toy runs another edition</dt><dd>Your save cannot move over, because it is stored in a different way. Untick "Keep saves" and you start a new game. Your backup still has the old one.</dd></div>
+<div><dt><i data-i="back" class="l"></i>You want to go back</dt><dd>Write your backup with ParaLab and untick "Keep saves". That brings back the old game and the save from that day.</dd></div></dl>
 <p>The ROM you build here has no save in it, not even yours. A fresh start asks for language, date and birthday.</p></div></section>
 </div>
 
@@ -135,6 +135,7 @@
 <div class="row r5">
 <section class="win " id="help"><header class="title"><i data-i="help"></i><h2>help me</h2><button type="button" class="b min" aria-label="Minimize or restore">_</button></header><div class="body">
     <details><summary>Where do I get the three files?</summary><p>From your own Neon Planets, Water and Glacier toys, with Read ROM in ParaLab. Nobody here can send you game files, so please do not ask for them or share them.</p></details>
+    <details><summary>My toy is not a Neon Planets. Can I use this?</summary><p>Yes, any edition of the regular Paradise. You still need all three files (Neon Planets, Water and Glacier) to build the ROM. Your toy becomes a Neon Planets with nine places, and you start a new game.</p></details>
     <details><summary>It says my file has been changed</summary><p>The builder only takes the exact games it was tested with. ParaLab's menu is removed for you, but other changes (translations, emulators, edited pictures) are not. Use the first backup you made.</p></details>
     <details><summary>The self test says OK WITH PARALAB</summary><p>That is a pass too. It means ParaLab changed something in the ROM while writing it.</p></details>
     <details><summary>Building is slow, or stops</summary><p>Use a computer, not a phone, and close other heavy tabs. It needs a lot of memory. If it stops, reload the page and try again.</p></details>

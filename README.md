@@ -2,13 +2,14 @@
 
 An unofficial fan project for the Tamagotchi Paradise. It is not made, supported or approved by Bandai; the names of its products only say what this works with.
 
-Builds one game for the regular Tamagotchi Paradise from the owner's own three dumps (Neon Planets, Water, Glacier):
+Builds one game for the regular Tamagotchi Paradise (any edition) from the owner's own three dumps (Neon Planets, Water, Glacier):
 the three Neon planets plus the six classic fields, chosen from New Tama on the galaxy map.
 
 **This repository holds only our own code. It never contains game files, dumps or finished ROMs** (see `.gitignore`).
 
-Status: version 6.1 (this one) is installed on a real Tamagotchi Paradise (Neon Planets) and its self test says ALL OK. It is the same game as version 6; it only keeps ParaLab's
-app from replacing the menu with right pictures (see "ParaLab's menu").
+Works on any edition of the regular Tamagotchi Paradise (not the My Lab): the ROM is based on Neon Planets, so the toy becomes a Neon Planets with nine places.
+
+Status: version 6.1 (this one) is installed on a real Glacier device and its self test says ALL OK. No other edition has been tried on real hardware yet.
 
 ## Build
 
@@ -79,7 +80,8 @@ The current Tama and the residents of the fields are entered in the Tama File at
 
 Only saves of Neon Planets (and of this ROM) fit. The other editions keep their saves in another place and another form: ParaLab refuses their save files, and stops an install
 with "keep saves" on a device of another edition before it writes anything. The game itself does not accept such data either and starts its first-time setup, as Neon Planets does.
-Switching from another edition therefore means a new game; make a full backup first. This was tried in the simulator with Water and Glacier, not on a real device of another edition.
+Switching from another edition therefore means a new game: make a full backup first and untick "Keep saves" in ParaLab. A rehearsal with ParaLab's own write code on pretend
+Water and Glacier devices (also with the power cut at many moments) ends with exactly our ROM on the device.
 
 The finished ROM holds no save (the one in `neon.bin` is left out): a new install starts with the language, the date and the birthday. "Keep saves" keeps the device's own save.
 
