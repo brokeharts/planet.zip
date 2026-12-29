@@ -1,0 +1,19 @@
+# Once a day: opens an issue when ParaLab has a new version. The builder is made for one exact version, so somebody has to look first.
+name: ParaLab version
+on:
+  schedule: [{ cron: "23 16 * * *" }]
+  workflow_dispatch:
+permissions: { issues: write }
+jobs:
+  look:
+    runs-on: ubuntu-latest
+    env: { GH_TOKEN: "${{ github.token }}", GH_REPO: "${{ github.repository }}", OURS: "0.3.37" }
+    steps:
+      - run: |
+          new=$(curl -fsSL https://raw.githubusercontent.com/x43x61x69/ParaLab/HEAD/VERSION | tr -d ' \r\n')
+          echo "ours $OURS, theirs $new"
+          [[ "$new" =~ ^[0-9]+(\.[0-9]+)+$ ]] || exit 1
+          [ "$new" = "$OURS" ] && exit 0
+          title="ParaLab $new is out"
+          [ "$(gh issue list --state all --search "\"$title\" in:title" --json title --jq "map(select(.title == \"$title\")) | length")" = 0 ] || exit 0
+          gh issue create --title "$title" --body "planet.zip is built with $OURS. Check the new version before changing it: see \"Website\" in the README."

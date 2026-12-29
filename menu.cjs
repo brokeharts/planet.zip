@@ -40,7 +40,7 @@ function fixedMenu(bin) {
   if (out.length > 0x10000) throw new Error('menu program too big'); return out;
 }
 const read = f => new Uint8Array(fs.readFileSync(path.join(DEV, f)));
-// All of the menu's options that fit. They are switches in the menu and off (or at the game's own value) until used.
+// All of the menu's options that fit. They are switches in the menu and off until used, but infiniteFuel is always on once it is in.
 const OPTIONS = { appsOnly: true, bag: true, neonTama: true, autopilot: true, infiniteFuel: true, keepAwake: true, singleSlotToys: true, eggHunt: true, neonTravel: true, pointsLock: true };
 function build(rom, options = OPTIONS) {
   const emb = { feld: fixedMenu(read('feld.bin')), stub: read('stub_feld_tpl.bin'), care: read('paradise-care.bin') };

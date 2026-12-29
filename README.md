@@ -27,6 +27,16 @@ app from replacing the menu with right pictures (see "ParaLab's menu").
 A correct build of this version has sha256 `2887aa7b10d83ff6c928f869f121c9859f09896170470fd725e1c7b9415f00f7`,
 with the menu `22e798d7f3a8609e0ecb3183f36faa35872a9502205995bc379e79f4588c7e2a`.
 
+## Website
+
+`docs/` is the website (GitHub Pages: branch `main`, folder `/docs`). It does the whole build in the visitor's browser, in workers; the game files are never sent anywhere.
+`docs/builder.js` is made by `BUFFER=/path/to/node_modules node web/bundle.cjs out/planet-zip.bin` (npm package `buffer` 6.0.3) after a build. It holds our code, the compiled
+program, the parts of ParaLab it needs, and check sums of the three games, but nothing out of the games. `web/shim.js` stands in for Node, `web/worker.js` checks files and builds.
+The bundle is only written when it gives the same two ROMs as Node does. The page takes only the three exact games it was tested with (ParaLab's menu is taken out first), and throws
+the result away when it is not the tested ROM bit for bit. `tests/page.js` uses the page like a visitor. Tried in Chromium.
+
+A new ParaLab version: `.github/workflows/paralab.yml` opens an issue. The parts we use must be compared and all menu tests run again before the version is changed.
+
 ## Expansions
 
 The Tamagotchi Lab shop's EXPANSION sells six cards for 10000 Gotchi points each: the three planets as in the original,

@@ -1,7 +1,7 @@
 // planet.zip: builds a new ROM from the user's own Neon Planets, Water and Glacier ROMs.
 // usage: node build.cjs OUT.bin        (ROMs are read from ./roms, nothing from them is stored in this file)
 const fs = require('fs'), path = require('path');
-const P = process.env.PARALAB || '/tmp/claude-0/-home-user/7f3ac21b-a34b-573d-9291-f22cd3c7d784/scratchpad/ult/up_ParaLab/src/';
+const P = path.join(path.resolve(process.env.PARALAB || path.join(__dirname, '../ParaLab/src')), '/');
 const C = require(P + 'core.js');
 const u16 = (b, o) => b[o] | b[o + 1] << 8, u32 = (b, o) => (u16(b, o) | u16(b, o + 2) << 16) >>> 0;
 const w16 = (b, o, v) => { b[o] = v; b[o + 1] = v >> 8; }, w32 = (b, o, v) => { w16(b, o, v & 65535); w16(b, o + 2, v >>> 16); };
@@ -169,7 +169,15 @@ function ofCharacter(entries, i) {
   const h = C.spriteHeader(entries[i]); return h.sw === 64 && h.sh === 32 && h.numSprites >= 18 || h.sw === 32 && h.sh === 16 && h.numSprites >= 12;
 }
 fs.mkdirSync(path.join(__dirname, 'out', 'cache'), { recursive: true });
-module.exports = { ofCharacter, LISTS, whole, picture, movieOf, steps, joint, lzBest, repack, samePicture, C, u16, u32, w16, w32, fl, xip, load, words, bytes, split, join, comp, cells, toLz4, setAddr };
+/** Pictures of one place as one drawing (see joint): the file of the drawing, with the palettes of all of them behind it. */
+function oneDrawing(list, name) {
+  const hash = require('crypto').createHash('sha1'), H = C.spriteHeader(list[0]), hp = H.pixOffset, n = H.numSprites; list.forEach(e => hash.update(e));
+  const cache = path.join(__dirname, 'out', 'cache', 'g' + hash.digest('hex')); if (fs.existsSync(cache)) return new Uint8Array(fs.readFileSync(cache));
+  const j = joint(list), fake = new Uint8Array(hp + 8 * n + n * 4096); fake.set(list[0].slice(0, hp)); j.cells.forEach((c, k) => { w32(fake, hp + 8 * k, (8 * n + 4096 * k | 0x80000000) >>> 0); w32(fake, hp + 8 * k + 4, 4096); fake.set(c, hp + 8 * n + 4096 * k); }); fake[4] = 3 | 0x20;
+  const f = toLz4(fake), full = new Uint8Array(f.length + 512 * list.length); full.set(f); j.palettes.forEach((p, q) => p.forEach((v, k) => w16(full, f.length + 512 * q + 2 * k, v))); fs.mkdirSync(path.dirname(cache), { recursive: true }); fs.writeFileSync(cache, full);
+  console.log(name, ':', f.length >> 10, 'KB,', j.colours, 'colour sets, mean error', j.err.map(x => x.toFixed(1)).join(' '), 'of 255'); return full;
+}
+module.exports = { ofCharacter, oneDrawing, LISTS, whole, picture, movieOf, steps, joint, lzBest, repack, samePicture, C, u16, u32, w16, w32, fl, xip, load, words, bytes, split, join, comp, cells, toLz4, setAddr };
 if (require.main === module) {
   const N = C.openRom(load('neon')), W = C.openRom(load('water')), nt = split(N.files[0]), wt = split(W.files[0]);
   const ix = words(nt[4]), cd = words(nt[5]), wi = words(wt[4]), wc = words(wt[5]), entries = N.entries.slice();
@@ -188,12 +196,7 @@ if (require.main === module) {
     /** seven pictures of one field: 0 morning, 1 morning rain, 2 day, 3 day rain, 4 sunset, 5 night, 6 night rain. Those of a group become one drawing. */
     const scenery = (first, groups) => {
       for (const g of groups) {
-        const list = g.map(k => R.entries[first + k]), hash = crypto.createHash('sha1'), H = C.spriteHeader(list[0]), hp = H.pixOffset, n = H.numSprites; list.forEach(e => hash.update(e));
-        const cache = path.join(__dirname, 'out', 'cache', 'g' + hash.digest('hex')); let full;
-        if (fs.existsSync(cache)) full = new Uint8Array(fs.readFileSync(cache)); else {
-          const j = joint(list), fake = new Uint8Array(hp + 8 * n + n * 4096); fake.set(list[0].slice(0, hp)); j.cells.forEach((c, k) => { w32(fake, hp + 8 * k, (8 * n + 4096 * k | 0x80000000) >>> 0); w32(fake, hp + 8 * k + 4, 4096); fake.set(c, hp + 8 * n + 4096 * k); }); fake[4] = 3 | 0x20;
-          const f = toLz4(fake); full = new Uint8Array(f.length + 512 * g.length); full.set(f); j.palettes.forEach((p, q) => p.forEach((v, k) => w16(full, f.length + 512 * q + 2 * k, v))); fs.writeFileSync(cache, full);
-          console.log(name, 'pictures', g.map(k => first + k).join('+'), ':', f.length >> 10, 'KB,', j.colours, 'colour sets, mean error', j.err.map(x => x.toFixed(1)).join(' '), 'of 255'); }
+        const list = g.map(k => R.entries[first + k]), H = C.spriteHeader(list[0]), hp = H.pixOffset, n = H.numSprites, full = oneDrawing(list, name + ' pictures ' + g.map(k => first + k).join('+'));
         // the last one keeps the drawing, the others point to it
         const end = full.length - 512 * g.length, made = g.map((k, q) => { const e = full.slice(0, q === g.length - 1 ? end : hp + 8 * n); e.set(full.slice(end + 512 * q, end + 512 * q + 512), 24); w32(e, 0, e.length); sizes[name] += e.length; const at = entries.push(e) - 1; pics.set(first + k, at); return at; });
         made.slice(0, -1).forEach(b => links.push([b, made[made.length - 1]]));
