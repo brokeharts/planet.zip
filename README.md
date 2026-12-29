@@ -9,8 +9,8 @@ the three Neon planets plus the six classic fields, chosen from New Tama on the 
 
 Works on any edition of the regular Tamagotchi Paradise (not the My Lab): the ROM is based on Neon Planets, so the toy becomes a Neon Planets with nine places.
 
-Status: version 6.1 (on the website) runs on real devices: Glacier and Land (self test ALL OK on both), Water and Tropical (self test not run yet). Other editions have not been reported.
-The source here is version 6.2, which has not run on a real device yet.
+Status: version 6.2 (this one, also on the website) runs on a real Glacier, and its Tama looks right on a visit to a real My Lab. Version 6.1 ran on Glacier and Land (self test ALL OK on both),
+Water and Tropical (self test not run yet). Other editions have not been reported.
 A new game has to reach level 4 before the galaxy map, and with it the self test, can be opened.
 
 ## Build
@@ -152,7 +152,7 @@ version 6.1 a visiting Tama looked scrambled on a My Lab (reported by a player) 
 
 Version 6.2 packs the six pictures of the Tama as RLE while the visit is made (`src/send.c`), as the original game stores them. Tried so far in the simulator and on the
 routine itself: 219 characters, each with its own eyes and with somebody else's: all 2628 pictures have the pixels and colours of 6.1, all check sums are right, everything
-fits, and ParaLab's converter for the My Lab finds nothing to change. **Not tried between two real devices yet.** The records of the residents (only eyes) stay below their 16 KB.
+fits, and ParaLab's converter for the My Lab finds nothing to change. A visit from a real Paradise to a real My Lab looks right. Not tried with an older edition of the Paradise yet. The records of the residents (only eyes) stay below their 16 KB.
 `tests/ghost62.py` makes the records, `tests/cmp62.cjs` and `tests/lab62.cjs` compare them, `tests/whole62.py` with `tests/rec62.cjs` does it in the whole game.
 
 ## Parts

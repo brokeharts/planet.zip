@@ -66,7 +66,7 @@ $('go').onclick = async () => {
   try {
     if (!packed) { await packAhead(p => show(p * .93)); packed = true; } show(.94);
     const r = await ask({ cmd: 'build', options: opt }, [], p => show(Math.max(.94, p))); link = URL.createObjectURL(new Blob([r.rom], { type: 'application/octet-stream' }));
-    const s = $('save'); s.href = link; s.download = `planet-zip-6.1${opt ? '-with-menu' : ''}.bin`; s.hidden = false; $('go').hidden = true; dos(1); greet('(^o^)/');
+    const s = $('save'); s.href = link; s.download = `planet-zip-6.2${opt ? '-with-menu' : ''}.bin`; s.hidden = false; $('go').hidden = true; dos(1); greet('(^o^)/');
     $('status').innerHTML = 'All zipped! The game inside is <b>identical to the tested build</b>. Next: <a href="#install">install.hlp</a>. Please keep the file to yourself.'; s.focus({ preventScroll: true });
   } catch (e) { dos(-1); say(e.code === 'result' ? 'The result is not the tested ROM, so I threw it away. Please reload the page and try again.' : `Something went wrong: ${String(e.text || e.message || e.code || e).split('\n')[0]}. Reload the page and try again.`); }
   removeEventListener('beforeunload', leave); busy = false; ready();
