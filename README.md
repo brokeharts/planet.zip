@@ -172,6 +172,11 @@ Before an install: `tests/install.cjs ROM DEVICE OUT` runs ParaLab's own write (
 many moments; `boot_installed.py` and `boot_back.py` start the result, and the original game after going back; `allscr.py` opens
 all 131 screens in every place and presses random buttons (screen 124 stops in the original game too when it is opened this way).
 
+## Licence
+
+GPL-3.0, see `LICENSE`. `menu.cjs` builds in the menu of ParaLab (also GPL-3.0) with a change of ours: its pictures of the Tamas and items can read our packing.
+The licence is for our code only, not for the game, its pictures or its names.
+
 ## Thanks
 
 ParaLab, capybara, and the fan who first showed a combined Paradise.
