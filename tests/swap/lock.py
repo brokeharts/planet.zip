@@ -1,0 +1,6 @@
+import sys; G=int(sys.argv[1]); TAG='lk%d'%G; exec(open('defs.py').read()); exec(open('swt.py').read())
+t=resume('ck_3swf.bin','/home/user/paradise-ultimate/out/63m.bin'); a=recs(t)
+if G<5: v=t.g(0x128); t.put(0x128,(v&~0x1C)|(G<<2))
+newtama(t); shot('stage %d'%G); t.key('A',after=.6); t.key('A',after=.8); t.key('B',after=2.5); shot('then')
+if G==5: t.img().resize((512,512),0).save('zoom.png')
+print('stage',G,st(t)['stage'],hex(t.screen()),'saves same',recs(t)==a,s.errors()[:2]); sheet(I,'lock%d.png'%G,4)

@@ -27,6 +27,7 @@
 #define SCREEN    (*(u8 **)0x18013968)
 enum { FIELDS = 7, ID_PIN = 0x59F, WAIT = 0x3332, SECOND_AREA = 0x21, TESTER = 0x15, HOLD = 4 << 16 };
 extern const struct { u32 sceneries; const u32 *items; u32 pin; } data;   /* filled by the builder */
+extern void swap_check(void);
 extern int start_trip(void *obj);                                /* the part of map_cursor behind "B was pressed" */
 
 /* 16 more bytes at the end of the map's own memory; the game clears them */
@@ -104,7 +105,7 @@ BEHIND(toy_get) static void copy_spots(void) {
 void check_place(void) {
   u32 p = PLACE; CHOSEN = 0;
   if (PLANET != NEW_TAMA || p < 3 || p > 8) PLACE = PLANET;
-  field_data(); copy_spots();
+  field_data(); swap_check(); copy_spots();
 }
 
 /* New Tama looks like the field chosen for this trip, otherwise like the field that is home.

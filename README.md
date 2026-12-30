@@ -78,6 +78,16 @@ the toys. It is made when a save without the mark is loaded. Version 4 had Glaci
 in version 4 damaged that list. Version 5 takes the list over, repairs it if that happened, and leaves the switch alone.
 The current Tama and the residents of the fields are entered in the Tama File at the same moment.
 
+## SWAP (version 6.3, being tested, not on the website yet)
+
+Lab, HELP, NEW TAMA has a third line, SWAP (`src/swap.c`): pick any resident of the fields as the main Tama. The two trade places: the old main Tama takes the home of
+the picked one, and the game moves to that field. So it always fits, whatever is full. The picked one starts a fresh adult life, fed and happy. Like the rest of NEW TAMA it is
+locked until the main Tama is grown up. Its code stands in the room of three developer screens (0x18-0x1A) that the game never opens.
+
+The old main Tama is copied to the game's spare home first, then a note is written in the save (settings + 0xED0), then the two records change. If the power goes in between,
+the next start finds the note and finishes the trade. Tried in the simulator only: `tests/swap/` holds the scripts, with the power cut before, during and after every flash write
+of a swap, and again during the repair.
+
 ## Saves
 
 Only saves of Neon Planets (and of this ROM) fit. The other editions keep their saves in another place and another form: ParaLab refuses their save files, and stops an install

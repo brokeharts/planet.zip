@@ -45,13 +45,13 @@ u32 home_number(u32 place, u32 slot) {
   place -= LAND; return NEW_HOMES + (place < 3 ? 4 * place + (slot & 3) : 8 * place - 12 + slot);
 }
 static u32 occupied(u32 place, u32 slot) { return list_of(place)->mask >> (slot & (room(place) - 1)) & 1; }
-static u32 id_of(u32 place, u32 slot) { u32 h = home_number(place, slot); return !occupied(place, slot) ? 0 : h < NEW_HOMES ? FIRST_ID + h : FIRST_NEW_ID - NEW_HOMES + h; }
+u32 resident(u32 place, u32 slot) { u32 h = home_number(place, slot); return !occupied(place, slot) ? 0 : h < NEW_HOMES ? FIRST_ID + h : FIRST_NEW_ID - NEW_HOMES + h; }
 static int living(u32 place) { int n = 0; for (u32 m = list_of(place)->mask; m; m >>= 1) n += m & 1; return n; }
 
 /* what the game asks for a planet is answered for the place that New Tama looks like now */
 AT(count) int homes_count(u32 planet) { return living(place_shown((u8)planet)); }
-AT(id) u32 homes_id(u32 planet, u32 slot) { return id_of(place_shown((u8)planet), slot); }
-AT(latest) u32 homes_latest(void) { u32 p = LATEST; if (p - LAND >= 6 || MAGIC != 0x454D4F48) p = PLANET_OF_LATEST & 3; return id_of(p, list_of(p)->last); }
+AT(id) u32 homes_id(u32 planet, u32 slot) { return resident(place_shown((u8)planet), slot); }
+AT(latest) u32 homes_latest(void) { u32 p = LATEST; if (p - LAND >= 6 || MAGIC != 0x454D4F48) p = PLANET_OF_LATEST & 3; return resident(p, list_of(p)->last); }
 volatile List *list_shown(u32 planet) { return list_of(place_shown(planet)); }
 u32 home_here(u32 slot, u32 planet) { return home_number(place_shown((u8)planet), slot) - 2; }   /* the game adds 2 */
 /* for one count over all planets: New Tama with all of its fields */

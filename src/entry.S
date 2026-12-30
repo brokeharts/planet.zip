@@ -42,16 +42,19 @@ find_item:                      @ +56: the game's search for an item (r0): 0x7F0
 .balign 4
 .org 96
 .thumb_func
-find_text:                      @ +96: the game's search for a text (r0, language r1): 0x7F00-0x7F07 are new names
+find_text:                      @ +96: the game's search for a text (r0, language r1): 0x7F00-0x7F07 are new names, 0x7F08 and 0x7F09 words of SWAP (src/swap.c)
   sub.w r12,r0,#0x7F00
   cmp r12,#8
-  bhs 1f
+  bhs 2f
   subs r1,#1
   add.w r1,r12,r1,lsl #3
   ldr r0,=names
   ldr r0,[r0]
   ldr.w r0,[r0,r1,lsl #2]
   bx lr
+2: cmp r12,#10
+  bhs 1f
+  b.w swap_word
 1: push {r7,lr}
   sub sp,#0x10
   ldr r12,=0x10064EDD
