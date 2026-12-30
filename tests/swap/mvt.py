@@ -1,5 +1,5 @@
 import sys; X,N,want=sys.argv[1],int(sys.argv[2]),sys.argv[3]; M=dict(q.split('=') for q in sys.argv[4:]); TAG='mv'+X+str(N); exec(open('defs.py').read()); exec(open('swt.py').read())
-t=resume('ck_%s.bin'%X,Z63); lst=lambda p:(0x208+4*p if p<3 else 0xFA8+4*(p-3)) if p<8 else 0xE04
+t=resume('ck_%s.bin'%X,'/home/user/paradise-ultimate/out/63m.bin'); lst=lambda p:(0x208+4*p if p<3 else 0xFA8+4*(p-3)) if p<8 else 0xE04
 for p,n in M.items(): p,n=int(p),int(n); t.put(lst(p)+1,(1<<n)-1); t.put(lst(p),(n%(4 if 3<=p<6 else 8))|(n-1)<<4)
 a=recs(t); newtama(t); t.key('A',after=.6); t.key('A',after=.8); t.key('B',after=2.5)
 for k in range(N): t.key('A',after=.7)

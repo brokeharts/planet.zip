@@ -81,7 +81,8 @@ The current Tama and the residents of the fields are entered in the Tama File at
 ## SWAP (new in version 6.3)
 
 Lab, HELP, NEW TAMA has a third line, SWAP (`src/swap.c`): pick any resident of the fields as the main Tama. The game moves to the field where the picked one lives, and
-the old main Tama goes back to the field of its own family, as after a release. If that one is full, the game says HOME FIELD IS FULL! and nothing happens, so nobody disappears.
+the old main Tama goes back to the field of its own family, as after a release. If that one is full, it stays as a guest in the home of the picked one, so nobody disappears; the next swap
+that sends it away brings it home if there is room.
 Two Tamas of the same field trade homes, which always fits. When somebody leaves a field, its last resident moves into the empty home: the game wants the homes filled without gaps.
 The picked one starts a fresh adult life, fed and happy. Like the rest of NEW TAMA it is locked until the main Tama is grown up. Its code stands in the room of three developer screens (0x18-0x1A) that the game never opens.
 
