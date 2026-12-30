@@ -9,7 +9,7 @@ the three Neon planets plus the six classic fields, chosen from New Tama on the 
 
 Works on any edition of the regular Tamagotchi Paradise (not the My Lab): the ROM is based on Neon Planets, so the toy becomes a Neon Planets with nine places.
 
-Status: version 6.2 is on the website. Version 6.3 (this one) runs on a real Glacier, SWAP included. The Tama of 6.2 looked right on a visit to a real My Lab. Version 6.1 ran on Glacier and Land (self test ALL OK on both),
+Status: version 6.3 (this one, also on the website) runs on a real Glacier, SWAP included. The Tama of 6.2 looked right on a visit to a real My Lab. Version 6.1 ran on Glacier and Land (self test ALL OK on both),
 Water and Tropical (self test not run yet). Other editions have not been reported.
 A new game has to reach level 4 before the galaxy map, and with it the self test, can be opened.
 
@@ -87,7 +87,7 @@ Two Tamas of the same field trade homes, which always fits. When somebody leaves
 The picked one starts a fresh adult life, fed and happy. Like the rest of NEW TAMA it is locked until the main Tama is grown up. Its code stands in the room of three developer screens (0x18-0x1A) that the game never opens.
 
 The old main Tama is copied to the game's spare home first, then a note is written in the save (settings + 0xED0), then the records and the lists change. If the power goes in between,
-the next start finds the note and finishes the trade. The first form of SWAP (the two always traded homes) ran on a real Glacier; the power cuts were tried in the simulator only: `tests/swap/` holds the scripts, with the power cut before, during and after every flash write
+the next start finds the note and finishes the trade. SWAP works on a real Glacier; the power cuts were tried in the simulator only: `tests/swap/` holds the scripts, with the power cut before, during and after every flash write
 of a swap, and again during the repair.
 
 ## Saves
