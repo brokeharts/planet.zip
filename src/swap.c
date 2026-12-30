@@ -1,5 +1,6 @@
 /* planet.zip: SWAP. Lab > HELP > NEW TAMA > SWAP: one of the residents becomes the Tamagotchi again, the grown-up of today
- * takes that home. The two trade places, so there is always room and nobody disappears. NEW TAMA itself is only open for adults.
+ * goes back to the field of its own family, as after a release. Is that one full, the swap is refused, so nobody disappears; two of the same
+ * field trade homes. NEW TAMA itself is only open for adults.
  * The code lies where the game has a developer's screen that it never opens (number 24, "VIEWER CHARA"); the screen is the
  * game's own BREED screen (memory, start and end) with other people in its picture list.
  * A swap that loses its power goes on at the next start: see swap_check. */
@@ -36,15 +37,16 @@
 #define forget    FN(0x10067990, void, int)                      /* an event that waits */
 #define JOURNAL   (*(volatile u32 *)(SETTINGS + 0xED0))          /* "SW" and the home, while a swap is on its way */
 #define SW(o)     (*(volatile u8 *)(SETTINGS + (o)))
-enum { MAIN = 0, SPARE = 32, HOME = 0x1C, STAY = 0x7FE0, NOBODY = 0x7F09, THIS_TAMA = 0xE2, ADULT = 5, DAY = 86400,
+enum { MAIN = 0, SPARE = 32, HOME = 0x1C, STAY = 0x7FE0, NOBODY = 0x7F09, FULL = 0x7F0A, NOTE = 0x5753, THIS_TAMA = 0xE2, ADULT = 5, DAY = 86400,
        START = 0, LIST = 1000, PICK, QUESTION = 1100, REPLY, TRADE = 1200, MESSAGE = 1300 };
 extern volatile List *list_of(u32 place);
-extern u32 home_number(u32 place, u32 slot), homes_address(u32 home), resident(u32 place, u32 slot);
+extern u32 home_number(u32 place, u32 slot), homes_address(u32 home), resident(u32 place, u32 slot), own_place(u32 family);
 /* the memory of the BREED screen */
 typedef struct { s32 state, a, b, done, c, flags; void *layer; u32 time; u8 *list; s16 reply, pad; void *movie; u16 d[4]; u8 home, place; s16 at; } Screen;
 typedef struct { u32 id; u16 home, place; u32 flags; } Item;
 #define SCREEN (*(Screen **)0x180138E8)
 #define PART __attribute__((section(".at.swap_step.more"), noinline))
+#define IN(f) __attribute__((section(".at." #f ".more"), noinline))   /* room is left behind that function */
 
 PART static u32 sum(u32 home) { return *(volatile u32 *)homes_address(home); }
 
@@ -66,22 +68,46 @@ PART static void become(u32 place) {
 }
 PART static u32 place_of_home(u32 home) { for (u32 p = 0; p < PLACES; p++) for (u32 s = 0; s < 8; s++) if (home_number(p, s) == home) return p; return PLACES; }
 
-/* SPARE holds a good copy of the old MAIN. As long as the home still has its resident, that one goes to MAIN; then the home gets
- * SPARE. If MAIN cannot be written, the old one comes back and nothing has changed */
 PART static int same(u32 home, u32 as) { return alive(home) && sum(home) == sum(as); }
-PART static void trade(u32 home, u32 place) {
-  int good = alive(MAIN);
-  if (alive(home) && !same(home, SPARE)) for (int n = good = 0; n < 3 && !good; n++) { copy(MAIN, home); good = same(MAIN, home); }
-  if (!good) copy(MAIN, SPARE);
-  if (good || !alive(home)) for (int n = 0; n < 3 && !same(home, SPARE); n++) copy(home, SPARE);
-  if (good) become(place);
+IN(toys_home) static int move(u32 home, u32 from) { for (int n = 0; n < 3 && !same(home, from); n++) copy(home, from); return same(home, from); }
+/* how many live there. The game wants them in the first homes of the list, without gaps */
+PART static u32 crowd(u32 place) { u32 n = 0; for (u32 m = list_of(place)->mask; m; m &= m - 1) n++; return n; }
+PART static u32 room(u32 place) { return place - LAND < 3 ? 4 : 8; }
+IN(count) static void set_crowd(u32 place, u32 n) { volatile List *l = list_of(place); l->mask = (1 << n) - 1; *(volatile u8 *)l = (n & (room(place) - 1)) | (n ? n - 1 : 0) << 4; }   /* next, last */
+
+/* SPARE holds a good copy of the old MAIN; the note says which home was picked and which free home the old one gets (0: the
+ * picked one, they live in the same field). Every step can be done again after a power cut. If MAIN cannot be written, the old
+ * one comes back and nothing has changed */
+PART static void trade(u32 note) {
+  u32 home = note & 0xFF, own = note >> 8 & 0xFF, place = place_of_home(home), n = crowd(place), end = home_number(place, n - 1); int good = 1;
+  if (!own) {
+    good = alive(home) && !same(home, SPARE) ? move(MAIN, home) : alive(MAIN);
+    if (good || !alive(home)) move(home, SPARE);
+  } else if (note >> 16 == NOTE) {
+    good = move(MAIN, home) && move(own, SPARE);
+    if (good) { JOURNAL = note + 0x10000; save_one(1); }         /* from here on the picked home may be written */
+  }
+  if (!good) move(MAIN, SPARE);
+  else {
+    if (own) {
+      u32 to = place_of_home(own);
+      move(home, end); set_crowd(place, n - 1); set_crowd(to, crowd(to) + 1);      /* the last one of the field closes the gap */
+      SW(0xFA4) = to < LAND ? 0 : to; if (to < LAND) SW(0x214) = (SW(0x214) & ~3) | to;   /* "the latest", as in homes_move_in */
+    }
+    become(place);
+  }
   JOURNAL = 0; save_all(1);
 }
 /* after the save was loaded, before the homes are checked */
 PART void swap_check(void) {
-  u32 j = JOURNAL, home = j & 0xFF, place = place_of_home(home);
-  if (j >> 16 != 0x5753) return;
-  if (place < PLACES && alive(SPARE)) trade(home, place); else JOURNAL = 0;
+  u32 j = JOURNAL;
+  if ((j >> 16) - NOTE > 1) return;
+  if (place_of_home(j & 0xFF) < PLACES && alive(SPARE)) trade(j); else JOURNAL = 0;
+}
+/* the old MAIN goes where it would go if it was released: to the place of its family. The free home there; 0: it lives where the picked one lives; -1: full */
+PART static int own_home(u32 place) {
+  u32 own = own_place(person(*(volatile u16 *)(homes_address(MAIN) + 0x10A))[7]), n = crowd(own);
+  return own == place ? 0 : n < room(own) ? (int)home_number(own, n) : -1;
 }
 
 PART static void fade_to(Screen *t, int state) { fade(0, 0, 1, 4, 0); go_on(t, state); }
@@ -118,13 +144,14 @@ AT(swap_step) int swap_step(void) {
   case LIST: clear(t); open_list(t); break;
   case PICK: { const Item *i = chosen(t); t->home = i->home; t->place = i->place;
     if (grid_done(t->list, &t->reply)) fade_to(t, t->reply < 0 ? STAY : QUESTION); break; }
-  case QUESTION: clear(t); t->list = ask(t->layer, 0, 0, THIS_TAMA, 2); ask_ready(t->list, 0); show(t, REPLY); break;
+  case QUESTION: clear(t); if (own_home(t->place) < 0) { t->list = box(t->layer, 0, 0, 1, FULL); show(t, MESSAGE); break; }
+    t->list = ask(t->layer, 0, 0, THIS_TAMA, 2); ask_ready(t->list, 0); show(t, REPLY); break;
   case REPLY: if (answer(t->list, &t->reply)) fade_to(t, t->reply ? LIST : TRADE); break;
   case TRADE: clear(t); close(t);                                /* copying needs the memory of the pictures */
     copy(SPARE, MAIN);
-    if (same(SPARE, MAIN)) { JOURNAL = 0x57530000 | t->home; save_one(1); trade(t->home, t->place); }
+    if (same(SPARE, MAIN)) { JOURNAL = NOTE << 16 | own_home(t->place) << 8 | t->home; save_one(1); trade(JOURNAL); }
     open(t, 4); next(HOME); go_on(t, STAY); break;
-  case MESSAGE: if (box_done(t->list)) fade_to(t, STAY); break;
+  case MESSAGE: if (box_done(t->list)) fade_to(t, t->home ? LIST : STAY); break;
   default: FN(0x1004E8E4, void, void)();                         /* the game's own way out */
   }
   update(t->layer, &t->time);
@@ -132,8 +159,9 @@ AT(swap_step) int swap_step(void) {
 }
 /* the list of NEW TAMA: text, screen */
 const struct { u32 word, scene, flags; } swap_menu[3] __attribute__((section(".at.swap_step.words"))) = { { 0x18, 0x45, 0 }, { 0x19, 0x46, 0 }, { 0x7F08, 0x18, 0 } };
-/* in the letters of the game: SWAP, and NOBODY / HERE YET! */
-static const u16 WORDS[2][18] __attribute__((section(".at.swap_step.words"))) = { { 0x150, 0x154, 0x13E, 0x14D }, { 0x14B, 0x14C, 0x13F, 0x14C, 0x141, 0x156, 0xF000, 0x145, 0x142, 0x14F, 0x142, 0x131, 0x156, 0x142, 0x151, 0x172 } };
+/* in the letters of the game: SWAP; NOBODY / HERE YET!; HOME FIELD / IS FULL! */
+static const u16 WORDS[3][20] __attribute__((section(".at.swap_step.words"))) = { { 0x150, 0x154, 0x13E, 0x14D }, { 0x14B, 0x14C, 0x13F, 0x14C, 0x141, 0x156, 0xF000, 0x145, 0x142, 0x14F, 0x142, 0x131, 0x156, 0x142, 0x151, 0x172 },
+  { 0x145, 0x14C, 0x14A, 0x142, 0x131, 0x143, 0x146, 0x142, 0x149, 0x141, 0xF000, 0x146, 0x150, 0x131, 0x143, 0x152, 0x149, 0x149, 0x172 } };
 PART const u16 *swap_word(int number) { return WORDS[number - 0x7F08]; }
 PART static void line(int y, int colour, int number) {
   char b[20]; const u16 *s = text(number, 2); int i = 0;

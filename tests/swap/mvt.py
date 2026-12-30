@@ -1,0 +1,10 @@
+import sys; X,N,want=sys.argv[1],int(sys.argv[2]),sys.argv[3]; M=dict(q.split('=') for q in sys.argv[4:]); TAG='mv'+X+str(N); exec(open('defs.py').read()); exec(open('swt.py').read())
+t=resume('ck_%s.bin'%X,Z63); lst=lambda p:(0x208+4*p if p<3 else 0xFA8+4*(p-3)) if p<8 else 0xE04
+for p,n in M.items(): p,n=int(p),int(n); t.put(lst(p)+1,(1<<n)-1); t.put(lst(p),(n%(4 if 3<=p<6 else 8))|(n-1)<<4)
+a=recs(t); newtama(t); t.key('A',after=.6); t.key('A',after=.8); t.key('B',after=2.5)
+for k in range(N): t.key('A',after=.7)
+shot('list'); t.key('B',after=1.8); shot('B')
+if want=='full': t.key('B',after=2.5); shot('back in list')
+else: t.key('B',after=.1); t.run(6); shot('swapped'); s('flash',0,'ck_mv%s.bin'%X)
+b=recs(t); print(X,N,want,info(t)[:60]); print('  main',a[0],'->',b[0]); print('  changed',{k:(a.get(k),b.get(k)) for k in sorted(set(a)|set(b)) if k and a.get(k)!=b.get(k)})
+print('  count',len(a),len(b),'all there',sorted(v[:2] for v in a.values())==sorted(v[:2] for v in b.values()),'lists',[(p,'%02x %02x'%(t.g(lst(p)),t.g(lst(p)+1))) for p in range(9)],hex(t.g(0xED0,4)),s.errors()[:3]); sheet(I,'mv%s%d.png'%(X,N),5)
