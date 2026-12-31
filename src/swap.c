@@ -37,7 +37,7 @@
 #define forget    FN(0x10067990, void, int)                      /* an event that waits */
 #define JOURNAL   (*(volatile u32 *)(SETTINGS + 0xF08))          /* "SW" and the home, while a swap is on its way */
 #define SW(o)     (*(volatile u8 *)(SETTINGS + (o)))
-enum { MAIN = 0, SPARE = 32, HOME = 0x1C, STAY = 0x7FE0, NOBODY = 0x7F09, NOTE = 0x5753, THIS_TAMA = 0xE2, ADULT = 5, DAY = 86400,
+enum { MAIN = 0, SPARE = 32, HOME = 0x1C, STAY = 0x7FE0, NOBODY = 0x7F09, NOTE = 0x5753, THIS_TAMA = 0xE2, ADULT = 5,
        START = 0, LIST = 1000, PICK, QUESTION = 1100, REPLY, TRADE = 1200, MESSAGE = 1300 };
 extern volatile List *list_of(u32 place);
 extern u32 home_number(u32 place, u32 slot), homes_address(u32 home), resident(u32 place, u32 slot), own_place(u32 family);
@@ -58,11 +58,8 @@ IN(toy_set) void keep_age(u32 home) { u32 a = *(volatile u16 *)&SW(0x11C); *age_
 /* MAIN is the resident now: what the game keeps about its Tamagotchi outside of the record. As after growing up. */
 PART static void become(u32 place, u32 years) {
   const volatile u8 *rec = (const volatile u8 *)homes_address(MAIN);
-  s32 age = *(volatile u16 *)&SW(0x11C) * DAY + *(volatile s32 *)&SW(0x118) - *(volatile s32 *)&SW(0x158);   /* when this one grew up */
-  if (age < 0) age = 0;
-  if (years) age = (years - 1) * DAY + *(volatile s32 *)&SW(0x118);
   *(volatile u16 *)&SW(0x114) = *(const volatile u16 *)(rec + 0x10A); *(volatile u16 *)&SW(0x116) = 60000;
-  *(volatile u16 *)&SW(0x11C) = age / DAY; *(volatile s32 *)&SW(0x118) = age % DAY;
+  *(volatile u16 *)&SW(0x11C) = years ? years - 1 : 3;           /* 3: the age at which a Tama grows up when all goes well */
   SW(0x129) = (SW(0x129) & 0xE0) | (rec[0x10] & 0x1F);
   SW(0x124) &= 0x10; SW(0x120) = 0; SW(0x130) = 0; SW(0x12C) = 6; SW(0x12D) = 20;   /* full */
   *(volatile u32 *)&SW(0x158) = 0; *(volatile u32 *)&SW(0x198) = 0;

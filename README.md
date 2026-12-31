@@ -85,7 +85,7 @@ the old main Tama goes back to the field of its own family, as after a release. 
 that sends it away brings it home if there is room.
 Two Tamas of the same field trade homes, which always fits. When somebody leaves a field, its last resident moves into the empty home: the game wants the homes filled without gaps.
 The picked one comes back fed and happy. The game knows the age of its own Tama only, so since 6.4 one byte for each home (settings + 0xEC8) remembers
-the age of its resident (up to 254) from the day it moved in; ages lost with 6.3 are gone, and residents from before get an age made from the main Tama's. Like the rest of NEW TAMA it is locked until the main Tama is grown up. Its code stands in the room of three developer screens (0x18-0x1A) that the game never opens.
+the age of its resident (up to 254) from the day it moved in; ages lost with 6.3 are gone, and residents from before start at 3, the age at which a Tama normally grows up. Like the rest of NEW TAMA it is locked until the main Tama is grown up. Its code stands in the room of three developer screens (0x18-0x1A) that the game never opens.
 
 The old main Tama is copied to the game's spare home first, then a note is written in the save (settings + 0xF08), then the records and the lists change. If the power goes in between,
 the next start finds the note and finishes the trade. SWAP works on a real Glacier; the power cuts were tried in the simulator only: `tests/swap/` holds the scripts, with the power cut before, during and after every flash write
