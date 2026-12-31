@@ -26,3 +26,12 @@ def swap(t,steps=0,say=None):
     t.key('B',after=1.8); shot('ask')
     if say: say()
     t.key('B',after=.1)
+# ages (6.4): one byte a home, age + 1; recs(t) then also tells the age
+AT_AGE=lambda h:0xEC8+h-(2 if h<128 else 104)
+recs0=recs
+def recs(t):
+    r=recs0(t); return {h:v+((t.g(0x11C,2) if h==0 else t.g(AT_AGE(h))-1),) for h,v in r.items()}
+def ages(t,main=10):   # everybody gets an age of their own
+    for h in recs0(t):
+        if h: t.put(AT_AGE(h),20+(h if h<128 else h-90)+1)
+    t.put(0x11C,main); t.put(0x11D,0)

@@ -13,6 +13,7 @@
 #define copy   FN(0x10093310, void, u32, u32)                    /* home, from home */
 static u32 occupied(u32 place, u32 slot);
 u32 home_number(u32 place, u32 slot), homes_address(u32 home);
+extern void keep_age(u32 home);                                  /* swap.c */
 enum { NEW_HOMES = 128, HOMES = 36, FIRST_ID = 60098, FIRST_NEW_ID = 60400 };
 
 static u32 room(u32 place) { return place - LAND < 3 ? 4 : 8; }
@@ -65,6 +66,7 @@ AT(move_in) int homes_move_in(u32 place) {
   if (!alive(0)) return 0;
   copy(home, 0);
   if (!alive(home)) return 0;
+  keep_age(home);
   l->mask |= 1 << slot; l->last = slot; l->next = (slot + 1) & (room(place) - 1);
   LATEST = place < LAND ? 0 : place;
   if (place < LAND) PLANET_OF_LATEST = (PLANET_OF_LATEST & ~3) | place;

@@ -35,7 +35,7 @@
 #define save_one  FN(0x10093770, void, int)                      /* the autosave: writes one of the five copies and checks it */
 #define save_all  FN(0x10093608, void, int)                      /* all five, as after growing up */
 #define forget    FN(0x10067990, void, int)                      /* an event that waits */
-#define JOURNAL   (*(volatile u32 *)(SETTINGS + 0xED0))          /* "SW" and the home, while a swap is on its way */
+#define JOURNAL   (*(volatile u32 *)(SETTINGS + 0xF08))          /* "SW" and the home, while a swap is on its way */
 #define SW(o)     (*(volatile u8 *)(SETTINGS + (o)))
 enum { MAIN = 0, SPARE = 32, HOME = 0x1C, STAY = 0x7FE0, NOBODY = 0x7F09, NOTE = 0x5753, THIS_TAMA = 0xE2, ADULT = 5, DAY = 86400,
        START = 0, LIST = 1000, PICK, QUESTION = 1100, REPLY, TRADE = 1200, MESSAGE = 1300 };
@@ -50,11 +50,17 @@ typedef struct { u32 id; u16 home, place; u32 flags; } Item;
 
 PART static u32 sum(u32 home) { return *(volatile u32 *)homes_address(home); }
 
+/* The game knows the age (in days, shown as years) of its Tamagotchi only. One byte for each home remembers how old its resident
+ * was when it moved in: age + 1, or 0 for those from before version 6.4 */
+IN(toy_set) static volatile u8 *age_of(u32 home) { return &SW(0xEC8 + home - (home < 128 ? 2 : 104)); }
+IN(toy_set) void keep_age(u32 home) { u32 a = *(volatile u16 *)&SW(0x11C); *age_of(home) = (a > 254 ? 254 : a) + 1; }
+
 /* MAIN is the resident now: what the game keeps about its Tamagotchi outside of the record. As after growing up. */
-PART static void become(u32 place) {
+PART static void become(u32 place, u32 years) {
   const volatile u8 *rec = (const volatile u8 *)homes_address(MAIN);
   s32 age = *(volatile u16 *)&SW(0x11C) * DAY + *(volatile s32 *)&SW(0x118) - *(volatile s32 *)&SW(0x158);   /* when this one grew up */
   if (age < 0) age = 0;
+  if (years) age = (years - 1) * DAY + *(volatile s32 *)&SW(0x118);
   *(volatile u16 *)&SW(0x114) = *(const volatile u16 *)(rec + 0x10A); *(volatile u16 *)&SW(0x116) = 60000;
   *(volatile u16 *)&SW(0x11C) = age / DAY; *(volatile s32 *)&SW(0x118) = age % DAY;
   SW(0x129) = (SW(0x129) & 0xE0) | (rec[0x10] & 0x1F);
@@ -89,12 +95,14 @@ PART static void trade(u32 note) {
   }
   if (!good) move(MAIN, SPARE);
   else {
+    u32 years = *age_of(home);
     if (own) {
       u32 to = place_of_home(own);
-      move(home, end); set_crowd(place, n - 1); set_crowd(to, crowd(to) + 1);      /* the last one of the field closes the gap */
+      move(home, end); *age_of(home) = *age_of(end); *age_of(end) = 0; set_crowd(place, n - 1); set_crowd(to, crowd(to) + 1);      /* the last one of the field closes the gap */
       SW(0xFA4) = to < LAND ? 0 : to; if (to < LAND) SW(0x214) = (SW(0x214) & ~3) | to;   /* "the latest", as in homes_move_in */
     }
-    become(place);
+    keep_age(own ? own : home);
+    become(place, years);
   }
   JOURNAL = 0; save_all(1);
 }
