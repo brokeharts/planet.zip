@@ -1,5 +1,5 @@
 /* planet.zip: SWAP. Lab > HELP > NEW TAMA > SWAP: one of the residents becomes the Tamagotchi again, the grown-up of today
- * goes back to the field of its own family, as after a release. Is that one full, it is a guest in the home of the picked one, so nobody
+ * moves into the field where it lives, whatever its family is. Is that one full, it gets the home of the picked one, so nobody
  * disappears; two of the same field trade homes. NEW TAMA itself is only open for adults.
  * The code lies where the game has a developer's screen that it never opens (number 24, "VIEWER CHARA"); the screen is the
  * game's own BREED screen (memory, start and end) with other people in its picture list.
@@ -40,7 +40,7 @@
 enum { MAIN = 0, SPARE = 32, HOME = 0x1C, STAY = 0x7FE0, NOBODY = 0x7F09, NOTE = 0x5753, THIS_TAMA = 0xE2, ADULT = 5,
        START = 0, LIST = 1000, PICK, QUESTION = 1100, REPLY, TRADE = 1200, MESSAGE = 1300 };
 extern volatile List *list_of(u32 place);
-extern u32 home_number(u32 place, u32 slot), homes_address(u32 home), resident(u32 place, u32 slot), own_place(u32 family);
+extern u32 home_number(u32 place, u32 slot), homes_address(u32 home), resident(u32 place, u32 slot);
 /* the memory of the BREED screen */
 typedef struct { s32 state, a, b, done, c, flags; void *layer; u32 time; u8 *list; s16 reply, pad; void *movie; u16 d[4]; u8 home, place; s16 at; } Screen;
 typedef struct { u32 id; u16 home, place; u32 flags; } Item;
@@ -109,10 +109,10 @@ PART void swap_check(void) {
   if ((j >> 16) - NOTE > 1) return;
   if (place_of_home(j & 0xFF) < PLACES && alive(SPARE)) trade(j); else JOURNAL = 0;
 }
-/* the old MAIN goes where it would go if it was released: to the place of its family. The free home there; 0: it gets the home
- * of the picked one, because they live in the same field or its own field is full (then it is a guest until it is swapped again) */
+/* the old MAIN stays in the place where it lives now, whatever its family is. The free home there; 0: it gets the home of the
+ * picked one, because they live in the same place or its own place is full (then it lives with the picked one's neighbours) */
 PART static u32 own_home(u32 place) {
-  u32 own = own_place(person(*(volatile u16 *)(homes_address(MAIN) + 0x10A))[7]), n = crowd(own);
+  u32 own = place_shown(PLANET), n = crowd(own);
   return own == place || n >= room(own) ? 0 : home_number(own, n);
 }
 

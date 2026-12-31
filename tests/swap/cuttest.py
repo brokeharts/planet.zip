@@ -13,7 +13,7 @@ res={}; bad=[]; T=time.time()
 for i,(k,h) in enumerate(cases):
     if i%parts!=part: continue
     f='/tmp/ct_%s.bin'%TAG; open(f,'wb').write(state(k,h)); t=Toy(s,0,f); s('clock',0,700000); t.run(4)
-    r=recs(t); j=t.g(0xED0,4); idok=t.g(0x114,2)==r[0][1]; e=s.errors(); w='before' if r==B else 'after' if r==A else 'OTHER'
+    r=recs(t); j=t.g(0xF08,4); idok=t.g(0x114,2)==r[0][1]; e=s.errors(); w='before' if r==B else 'after' if r==A else 'OTHER'
     # does it survive another start?
     res[(k,h)]=w
     if w=='OTHER' or j or not idok or e: bad.append((k,h,w,hex(j),idok,e[:1],[q for q in r if r[q]!=B.get(q)][:4]))

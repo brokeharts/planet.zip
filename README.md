@@ -48,7 +48,7 @@ Land, Water and Sky have no expansion in the original game either. What is owned
 
 ## Residents
 
-A grown-up that is released (or that leaves after breeding) moves to the place of its own family. Every place has homes of its own:
+A grown-up that is released (or that leaves after breeding) stays in the place where it was living, since 6.4; the original asks for the planet of its family. Every place has homes of its own:
 eight each on the three planets, in Jade Forest, Tropical and Ice, four each in Land, Water and Sky (which have no second area). That makes 60.
 When a place is full, only the one of that place who came first makes room, as in the original.
 
@@ -81,8 +81,8 @@ The current Tama and the residents of the fields are entered in the Tama File at
 ## SWAP (new in version 6.3)
 
 Lab, HELP, NEW TAMA has a third line, SWAP (`src/swap.c`): pick any resident of the fields as the main Tama. The game moves to the field where the picked one lives, and
-the old main Tama goes back to the field of its own family, as after a release. If that one is full, it stays as a guest in the home of the picked one, so nobody disappears; the next swap
-that sends it away brings it home if there is room.
+the old main Tama stays in the field where it was living, whatever its family is (until 6.4 beta 2 it went to the field of its family). If that one is full, it gets the home of the picked one, so nobody disappears;
+from then on it lives there.
 Two Tamas of the same field trade homes, which always fits. When somebody leaves a field, its last resident moves into the empty home: the game wants the homes filled without gaps.
 The picked one comes back fed and happy. The game knows the age of its own Tama only, so since 6.4 one byte for each home (settings + 0xEC8) remembers
 the age of its resident (up to 254) from the day it moved in; ages lost with 6.3 are gone, and residents from before start at 3, the age at which a Tama normally grows up. Like the rest of NEW TAMA it is locked until the main Tama is grown up. Its code stands in the room of three developer screens (0x18-0x1A) that the game never opens.

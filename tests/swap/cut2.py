@@ -9,5 +9,5 @@ for k in range(n0):
     d=bytearray(base)
     for a,x in rep[:k]: d[a:a+len(x)]=x
     a,x=rep[k]; n=len(x)//2; d[a:a+n]=x[:n]; open(f,'wb').write(d); t=Toy(s,0,f); s('clock',0,700000); t.run(4); r=recs(t); w='before' if r==B else 'after' if r==A else 'OTHER'; out[w]=out.get(w,0)+1
-    if w!='after' or t.g(0xED0,4) or s.errors(): bad.append((k,w))
+    if w!='after' or t.g(0xF08,4) or s.errors(): bad.append((k,w))
 print('double cut',X,K,'repair writes',n0,out,'BAD',bad[:5])

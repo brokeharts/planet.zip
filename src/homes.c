@@ -58,8 +58,9 @@ u32 home_here(u32 slot, u32 planet) { return home_number(place_shown((u8)planet)
 /* for one count over all planets: New Tama with all of its fields */
 int homes_all(u32 planet) { int n = living(planet); if (planet == NEW_TAMA) for (u32 p = LAND; p < PLACES; p++) n += living(p); return n; }
 
-/* where one of this family goes to live; the fields' families have their own fields */
-u32 own_place(u32 family) { return family - 1 < 6 ? LAND + family - 1 : own_planet(family); }
+/* where the grown-up goes to live after NEW EGG or BREED: it stays in the place where it lives now. The original asks for the planet of
+ * its family, which moved Tamas away that had grown up (or were put) somewhere else */
+u32 own_place(u32 family) { return place_shown(PLANET); }
 /* moving in: the record of the Tamagotchi (home 0) is copied; with all homes taken, the one who came first makes room */
 AT(move_in) int homes_move_in(u32 place) {
   volatile List *l = list_of(place); u32 slot = l->next, home = home_number(place, slot);
