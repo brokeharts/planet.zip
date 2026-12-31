@@ -9,7 +9,8 @@ the three Neon planets plus the six classic fields, chosen from New Tama on the 
 
 Works on any edition of the regular Tamagotchi Paradise (not the My Lab): the ROM is based on Neon Planets, so the toy becomes a Neon Planets with nine places.
 
-Status: version 6.3 (on the website) runs on a real Glacier, SWAP included. Version 6.4 (this one) keeps the age of every resident. The Tama of 6.2 looked right on a visit to a real My Lab. Version 6.1 ran on Glacier and Land (self test ALL OK on both),
+Status: version 6.4 (this one, on the website) runs on a real Glacier: SWAP keeps the age of every resident, and Tamas stay in the field where they live.
+For every new version, add it to `#news` ("what's new") in `docs/index.html`, newest on top. The Tama of 6.2 looked right on a visit to a real My Lab. Version 6.1 ran on Glacier and Land (self test ALL OK on both),
 Water and Tropical (self test not run yet). Other editions have not been reported.
 A new game has to reach level 4 before the galaxy map, and with it the self test, can be opened.
 
