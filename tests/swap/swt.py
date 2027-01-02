@@ -35,3 +35,16 @@ def ages(t,main=10):   # everybody gets an age of their own
     for h in recs0(t):
         if h: t.put(AT_AGE(h),20+(h if h<128 else h-90)+1)
     t.put(0x11C,main); t.put(0x11D,0)
+# cells (6.5): recs(t) also tells the cell: for the main one from the settings, for a resident from the card at the end of its home
+def card_sum(b):
+    n=0x43415244
+    for x in b[:36]: n=(n*33+x)&0xffffffff
+    return n
+def card_cell(c,rid): return bytes(c[2:4]+c[5:33]+c[:2]).hex() if int.from_bytes(c[36:40],'little')==card_sum(c) and int.from_bytes(c[34:36],'little')==rid else None
+recs1=recs
+def recs(t):
+    o={}
+    for h,v in recs1(t).items():
+        if h: o[h]=v+(card_cell(t.mem(0x60000000+ADR(h)+0x3FD8,40),v[1]),)
+        else: m=t.mem(S+0x12C,33); o[h]=v+(bytes(m[2:4]+m[5:33]+bytes([t.g(0x124)&2,t.g(0x11E)])).hex(),)
+    return o

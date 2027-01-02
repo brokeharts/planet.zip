@@ -69,7 +69,7 @@ void test_draw(void) {
   static const struct { u8 bit, x, y; char name[5]; } KEY[6] = { { 1, 4, 78, "A" }, { 2, 28, 78, "B" }, { 4, 52, 78, "C" }, { 0x40, 44, 89, "<" }, { 0x80, 60, 89, ">" }, { 8, 84, 89, "PUSH" } };
   Test *t = TEST; u32 v = volts();
   render(t->layer);
-  write(64, 3, WHITE, 1, "SELF TEST V6.4");   /* the version of this ROM */
+  write(64, 3, WHITE, 1, "SELF TEST V6.5");   /* the version of this ROM */
   line(t, GAME, "GAME"); line(t, PICTURES, "PICTURES"); line(t, SAVE, "SAVE");
   write(4, 51, WHITE, 0, "BATTERY"); write(124, 51, WHITE, 2, "%d.%02dV", v >> 16, (v & 0xFFFF) * 100 >> 16);
   write(4, 66, WHITE, 0, "PRESS THEM ALL:"); write(4, 89, WHITE, 0, "DIAL");

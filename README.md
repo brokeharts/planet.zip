@@ -9,7 +9,7 @@ the three Neon planets plus the six classic fields, chosen from New Tama on the 
 
 Works on any edition of the regular Tamagotchi Paradise (not the My Lab): the ROM is based on Neon Planets, so the toy becomes a Neon Planets with nine places.
 
-Status: version 6.4 (this one, on the website) runs on a real Glacier: SWAP keeps the age of every resident, and Tamas stay in the field where they live.
+Status: version 6.4 (on the website) runs on a real Glacier: SWAP keeps the age of every resident, and Tamas stay in the field where they live. Version 6.5 (this one) gives every resident its own cell.
 For every new version, add it to `#news` ("what's new") in `docs/index.html`, newest on top. The Tama of 6.2 looked right on a visit to a real My Lab. Version 6.1 ran on Glacier and Land (self test ALL OK on both),
 Water and Tropical (self test not run yet). Other editions have not been reported.
 A new game has to reach level 4 before the galaxy map, and with it the self test, can be opened.
@@ -86,7 +86,9 @@ the old main Tama stays in the field where it was living, whatever its family is
 from then on it lives there.
 Two Tamas of the same field trade homes, which always fits. When somebody leaves a field, its last resident moves into the empty home: the game wants the homes filled without gaps.
 The picked one comes back fed and happy. The game knows the age of its own Tama only, so since 6.4 one byte for each home (settings + 0xEC8) remembers
-the age of its resident (up to 254) from the day it moved in; ages lost with 6.3 are gone, and residents from before start at 3, the age at which a Tama normally grows up. Like the rest of NEW TAMA it is locked until the main Tama is grown up. Its code stands in the room of three developer screens (0x18-0x1A) that the game never opens.
+the age of its resident (up to 254) from the day it moved in; ages lost with 6.3 are gone, and residents from before start at 3, the age at which a Tama normally grows up. Since 6.5 a card in the last 40 bytes of each home keeps what the cell shows
+(settings + 0x12C-0x14C: care mistakes, food cells, cells of the fields, meals), the vitamin and the generation; the original has them for its own Tama only, in the 120 bytes that a new egg clears.
+Residents from before have no card: their cell starts empty. Like the rest of NEW TAMA it is locked until the main Tama is grown up. Its code stands in the room of three developer screens (0x18-0x1A) that the game never opens.
 
 The old main Tama is copied to the game's spare home first, then a note is written in the save (settings + 0xF08), then the records and the lists change. If the power goes in between,
 the next start finds the note and finishes the trade. SWAP works on a real Glacier; the power cuts were tried in the simulator only: `tests/swap/` holds the scripts, with the power cut before, during and after every flash write
@@ -130,7 +132,7 @@ On the galaxy map (Galaxy > PLANET) hold **A** for four seconds. The screen that
 
 - reads the whole game memory (the program, then pictures and sounds) and compares it with two sums stored by the builder,
 - looks whether the save has a good copy, and shows the battery voltage,
-- shows the version of this ROM (V6.4) in its title,
+- shows the version of this ROM (V6.5) in its title,
 - marks A, B, C, the dial (both ways) and the dial push as they arrive.
 
 `docs/selftest.gif` shows how it is done (the map in it is our own drawing, the test screen comes from the simulator). Everything green gives "ALL OK!". A damaged part gives a red ERROR and a number. The test only reads, it never writes.

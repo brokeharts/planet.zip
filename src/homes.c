@@ -13,7 +13,7 @@
 #define copy   FN(0x10093310, void, u32, u32)                    /* home, from home */
 static u32 occupied(u32 place, u32 slot);
 u32 home_number(u32 place, u32 slot), homes_address(u32 home);
-extern void keep_age(u32 home);                                  /* swap.c */
+extern void keep_age(u32 home);                                  /* its age and its card: swap.c */
 enum { NEW_HOMES = 128, HOMES = 36, FIRST_ID = 60098, FIRST_NEW_ID = 60400 };
 
 static u32 room(u32 place) { return place - LAND < 3 ? 4 : 8; }
